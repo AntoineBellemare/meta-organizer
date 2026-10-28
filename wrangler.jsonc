@@ -1,0 +1,44 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meta-organizer",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+
+  // The app is reachable only through the custom domain, which Cloudflare Access protects.
+  // workers.dev and preview URLs would bypass Access, so both stay off.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "organizer.antoinebellemare.com", "custom_domain": true }],
+
+  // The SPA is served as static assets. /api and /cal go to the Worker first.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/cal/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meta-organizer",
+      "database_id": "a1f55955-ecea-4ff5-9deb-c2c9ae379558",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Email Routing must be enabled on antoinebellemare.com, and every recipient
+  // must be a verified destination address on the account.
+  "send_email": [{ "name": "MAILER" }],
+
+  // Due reminders are checked every 5 minutes. Daily digests go out at each user's chosen hour.
+  "triggers": { "crons": ["*/5 * * * *"] },
+
+  "vars": {
+    "APP_URL": "https://organizer.antoinebellemare.com",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ALLOWED_EMAILS": "antoine.bellemare9@gmail.com",
+    "MAIL_FROM": "organizer@antoinebellemare.com"
+  },
+
+  "observability": { "enabled": true }
+}
