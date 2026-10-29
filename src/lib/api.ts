@@ -16,6 +16,7 @@ import type {
   TodoPatch,
 } from '../../shared/schemas';
 import type { Bootstrap } from '../../shared/types';
+import { endSession, SessionEndedError } from './session';
 import { toast } from './toast';
 
 const DEV_USER_KEY = 'organizer.devUser';
@@ -47,12 +48,18 @@ async function request<T = { ok: true }>(method: string, path: string, body?: un
     method,
     headers,
     credentials: 'same-origin',
+    // Access answers an expired sign-in with a redirect to its login page on another origin.
+    // Followed, that redirect fails as a CORS error, so it is caught here as a redirect.
+    redirect: 'manual',
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (res.type === 'opaqueredirect' || res.status === 401) {
+    endSession();
+    throw new SessionEndedError();
+  }
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: unknown };
-    const message = typeof data.error === 'string' ? data.error : `Request failed (${res.status})`;
-    throw new Error(res.status === 401 ? 'Your session ended. Reload the page to sign in again.' : message);
+    throw new Error(typeof data.error === 'string' ? data.error : `Request failed (${res.status})`);
   }
   return (await res.json()) as T;
 }
@@ -100,20 +107,26 @@ export function useBootstrap() {
 
 /**
  * Runs a write. `optimistic` edits the cached data right away so checkboxes and
- * inline edits feel instant. The cache is refetched afterwards either way.
+ * inline edits feel instant. A failed write puts the cached data back and resolves
+ * to undefined, so the screen keeps showing what the database holds. The cache is
+ * refetched afterwards either way.
  */
 export function useAct() {
   const qc = useQueryClient();
   return useCallback(
     async <T,>(write: () => Promise<T>, optimistic?: (data: Bootstrap) => Bootstrap): Promise<T | undefined> => {
+      let before: Bootstrap | undefined;
       if (optimistic) {
         await qc.cancelQueries({ queryKey: BOOTSTRAP_KEY });
+        before = qc.getQueryData<Bootstrap>(BOOTSTRAP_KEY);
         qc.setQueryData<Bootstrap>(BOOTSTRAP_KEY, (data) => (data ? optimistic(data) : data));
       }
       try {
         return await write();
       } catch (err) {
-        toast(err instanceof Error ? err.message : 'Something went wrong');
+        if (before) qc.setQueryData(BOOTSTRAP_KEY, before);
+        // The sign-in dialog explains an expired sign-in.
+        if (!(err instanceof SessionEndedError)) toast(err instanceof Error ? err.message : 'Something went wrong');
         return undefined;
       } finally {
         await qc.invalidateQueries({ queryKey: BOOTSTRAP_KEY });

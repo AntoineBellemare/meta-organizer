@@ -280,20 +280,53 @@ export function Toasts() {
   );
 }
 
+/** Covers the app once Access stops accepting the sign-in. Reloading passes through the Access login. */
+export function SessionEnded() {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), []);
+  return (
+    <div className="session-ended">
+      <div
+        className="session-ended-card"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="session-ended-title"
+        aria-describedby="session-ended-text"
+      >
+        <h2 id="session-ended-title">Your sign-in expired</h2>
+        <p id="session-ended-text">The page shows your data as last saved. Sign in again, then redo any edit you just made.</p>
+        <button ref={button} className="btn btn-primary" onClick={() => window.location.reload()}>
+          Sign in again
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Puts a text field back to its saved value when `onCommit` declines the edit (a falsy
+ * result) or returns a useAct write that fails (a promise resolving to undefined).
+ */
+function revertUnsaved(result: unknown, revert: () => void) {
+  void Promise.resolve(result).then((saved) => {
+    if (!saved) revert();
+  });
+}
+
 /** Text input that commits on blur or Enter, and only when the value changed. */
 export function CommitInput({
   value,
   onCommit,
   className = 'input',
   ...rest
-}: { value: string; onCommit: (v: string) => void; className?: string } & Omit<
+}: { value: string; onCommit: (v: string) => unknown; className?: string } & Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   'value' | 'onChange'
 >) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const commit = () => {
-    if (draft !== value) onCommit(draft);
+    if (draft !== value) revertUnsaved(onCommit(draft), () => setDraft(value));
   };
   return (
     <input
@@ -310,7 +343,7 @@ export function CommitInput({
   );
 }
 
-export function CommitTextarea({ value, onCommit, placeholder }: { value: string; onCommit: (v: string) => void; placeholder?: string }) {
+export function CommitTextarea({ value, onCommit, placeholder }: { value: string; onCommit: (v: string) => unknown; placeholder?: string }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   return (
@@ -319,7 +352,7 @@ export function CommitTextarea({ value, onCommit, placeholder }: { value: string
       value={draft}
       placeholder={placeholder}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => draft !== value && onCommit(draft)}
+      onBlur={() => draft !== value && revertUnsaved(onCommit(draft), () => setDraft(value))}
     />
   );
 }

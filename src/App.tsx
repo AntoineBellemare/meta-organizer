@@ -1,10 +1,11 @@
 import { CalendarCheck, FolderKanban, LayoutDashboard, Settings as SettingsIcon, Tags as TagsIcon, Waypoints } from 'lucide-react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import type { Bootstrap } from '../shared/types';
-import { Avatar, Toasts } from './components/ui';
+import { Avatar, SessionEnded, Toasts } from './components/ui';
 import { useBootstrap } from './lib/api';
 import { todayIso } from './lib/dates';
 import { useModel, type Model } from './lib/model';
+import { SessionEndedError, useSessionEnded } from './lib/session';
 import { Agenda } from './pages/Agenda';
 import { Overview } from './pages/Overview';
 import { ProjectDetail } from './pages/ProjectDetail';
@@ -13,19 +14,28 @@ import { Settings } from './pages/Settings';
 import { Tags } from './pages/Tags';
 
 export function App() {
+  const sessionEnded = useSessionEnded();
+  return (
+    <>
+      <Content />
+      {sessionEnded && <SessionEnded />}
+    </>
+  );
+}
+
+function Content() {
   const { data, error, isPending, refetch } = useBootstrap();
+  // After the sign-in expires, the last loaded data stays visible behind the sign-in dialog.
+  if (data && (!error || error instanceof SessionEndedError)) return <Shell data={data} />;
   if (isPending) return <div className="empty" style={{ paddingTop: '30vh' }}>Loading…</div>;
-  if (error || !data) {
-    return (
-      <div className="empty" style={{ paddingTop: '30vh' }}>
-        <p>{error instanceof Error ? error.message : 'Could not load your projects.'}</p>
-        <button className="btn" onClick={() => refetch()}>
-          Try again
-        </button>
-      </div>
-    );
-  }
-  return <Shell data={data} />;
+  return (
+    <div className="empty" style={{ paddingTop: '30vh' }}>
+      <p>{error instanceof Error ? error.message : 'Could not load your projects.'}</p>
+      <button className="btn" onClick={() => refetch()}>
+        Try again
+      </button>
+    </div>
+  );
 }
 
 function Shell({ data }: { data: Bootstrap }) {
