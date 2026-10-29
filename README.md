@@ -93,7 +93,7 @@ Open http://localhost:5173. On localhost, `DEV_USER_EMAIL` stands in for Access.
    - Add a self-hosted application for the hostname, with an Allow policy listing your email and Mar's. One-time PIN login works without any identity provider.
    - Copy its **Application Audience (AUD) tag** into `ACCESS_AUD`, and your team domain (for example `yourteam.cloudflareaccess.com`) into `ACCESS_TEAM_DOMAIN`.
    - Optionally list the same two emails in `ALLOWED_EMAILS` as a second check inside the Worker.
-6. Add a second Access application for the path `organizer.antoinebellemare.com/cal` with a **Bypass** policy. Calendar apps fetch the feed without a browser session, and the 64-character token in the URL protects it.
+6. Add a second Access application for the path `organizer.antoinebellemare.com/cal/*` with a **Bypass** policy. Calendar apps fetch the feed without a browser session, and the 64-character token in the URL protects it.
 7. Set up email. Enable Email Routing on `antoinebellemare.com` (the zone has no MX records today) and add your address and Mar's as verified destination addresses. `MAIL_FROM` must be an address on that domain.
 8. Deploy from your machine, or push to `main` once the deploy token is stored (Continuous deployment below).
    ```bash
@@ -114,7 +114,7 @@ Every push to `main` runs `.github/workflows/deploy.yml` on GitHub Actions. It t
 It needs one repository secret.
 
 1. In the Cloudflare dashboard, open My Profile > API Tokens > Create Token and start from the **Edit Cloudflare Workers** template.
-2. Add the permission **Account > D1 > Edit**.
+2. Add the permissions **Account > D1 > Edit** and **Zone > DNS > Edit**. The deploy creates the custom domain's DNS record.
 3. Limit Account Resources to your account and Zone Resources to `antoinebellemare.com`, then create the token.
 4. Store it in the repository.
    ```bash

@@ -34,8 +34,8 @@
 
   "vars": {
     "APP_URL": "https://organizer.antoinebellemare.com",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
+    "ACCESS_TEAM_DOMAIN": "antoine-bellemare.cloudflareaccess.com",
+    "ACCESS_AUD": "88ed30df675d1368433da39b89d5c52f8ecd2d6695d3e3f29e0388f07af240fb",
     "ALLOWED_EMAILS": "antoine.bellemare9@gmail.com",
     "MAIL_FROM": "organizer@antoinebellemare.com"
   },
