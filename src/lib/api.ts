@@ -94,7 +94,8 @@ export const api = {
   createTagGroup: (body: TagGroupCreate) => request<Id>('POST', '/tag-groups', body),
   updateTagGroup: (id: string, patch: TagGroupPatch) => request('PATCH', `/tag-groups/${id}`, patch),
   deleteTagGroup: (id: string) => request('DELETE', `/tag-groups/${id}`),
-  createTag: (body: TagCreate) => request<Id>('POST', '/tags', body),
+  /** `ownerName` comes back when the name matched another person's tag, which joins this user's menus. */
+  createTag: (body: TagCreate) => request<Id & { ownerName?: string | null }>('POST', '/tags', body),
   updateTag: (id: string, patch: TagPatch) => request('PATCH', `/tags/${id}`, patch),
   deleteTag: (id: string) => request('DELETE', `/tags/${id}`),
 };

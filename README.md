@@ -30,7 +30,8 @@ The app and the API share one hostname, so the Access session cookie reaches eve
 
 - `users` are created on first sign-in. Each has a time zone, email preferences, a digest hour and an optional calendar token.
 - `projects` belong to an owner. Visibility comes only from `project_members` (roles `owner`, `editor`, `viewer`). Every query joins through this table for the signed-in user.
-- `tag_groups` and `tags` form a shared vocabulary. Each group is one way to slice projects. The defaults are **Category** (Research, Art, Software, Teaching, Writing, Admin) and **Output** (Paper, Grant, Talk, Installation, Performance, Exhibition, Software release, Dataset). Add groups such as Funding or Venue on the Tags page.
+- `tag_groups` are shared, and each group is one way to slice projects. A tag belongs to the person who made it, and only they rename, recolor or delete it. A tag without an owner is common, and anyone can edit it. Each person sees common tags, their own, and any tag on a project they can see. Typing the name of another person's tag adds it to your menus (`tag_users`) without making it yours. A delete that would strip a tag from someone else's projects is refused.
+- The default groups are **Category** (Research, Art, Software, Teaching, Writing, Admin) and **Output** (Paper, Grant, Talk, Installation, Performance, Exhibition, Software release, Dataset). Add groups such as Funding or Venue on the Tags page.
 - One tag group marks its tags with color (Category by default). Every other group marks its tags with badges carrying an icon, round and outlined for themes or square and solid for deliverables (Output shows a page for Paper, a microphone for Talk, and so on). Each group claims its own hues and each tag its own shade. Categories hold blue, violet and magenta. Outputs hold the red to cyan side, with public work in red, coral and orange, texts in yellow and lime, and releases in green, teal and cyan, each output on its own hue or a far shade. The Tags page sets which group carries color and blocks hues another group owns. A project's dot and timeline bar take the color of its tag in the color group, and gray when it has none.
 - `milestones` and `todos` belong to a project. A milestone can name the output it delivers (a Paper submission, a Dataset release). A todo can point at a milestone and at an assignee who is a member of the project.
 - `reminders` belong to one user and point at a todo, a milestone or the project.
@@ -100,7 +101,7 @@ Open http://localhost:5173. On localhost, `DEV_USER_EMAIL` stands in for Access.
    npm run deploy
    ```
 9. Each person signs in once, which creates their user. After that, the owner can share a project from its People card.
-10. Load the portfolio. Replace `antoine@example.com` with your sign-in email in the two owner statements of `seed/portfolio.sql`, then run it on the remote database.
+10. Load the portfolio. Replace `antoine@example.com` with your sign-in email in the three owner statements of `seed/portfolio.sql`, then run it on the remote database.
     ```bash
     npx wrangler d1 execute meta-organizer --remote --file seed/portfolio.sql
     ```

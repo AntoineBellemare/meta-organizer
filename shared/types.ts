@@ -94,6 +94,10 @@ export interface Tag {
   /** Shown instead of the color when the tag's group uses icons. */
   icon: TagIcon | null;
   position: number;
+  /** The person who made the tag and alone edits it. Null marks a common tag anyone can edit. */
+  ownerId: string | null;
+  /** Another person's tag this user added to their menus by typing its name. */
+  picked: boolean;
 }
 
 export interface Milestone {

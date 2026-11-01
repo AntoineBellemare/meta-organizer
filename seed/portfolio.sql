@@ -1,7 +1,7 @@
 -- Antoine's active projects, with the portfolio's Category (Science, Art-science, Art) and Subcategory themes.
--- Projects belong to the user whose email appears in the two owner statements below.
+-- Projects, categories and themes belong to the user whose email appears in the three owner statements below.
 -- Locally that is the dev user. On the deployed app, sign in once, put your sign-in email
--- in both places, then run: npx wrangler d1 execute meta-organizer --remote --file seed/portfolio.sql
+-- in all three places, then run: npx wrangler d1 execute meta-organizer --remote --file seed/portfolio.sql
 
 -- Category: the three portfolio sections, in the palette's fixed order.
 INSERT OR IGNORE INTO tags (id, group_id, name, color, position) VALUES
@@ -114,6 +114,10 @@ SELECT p.id, u.id, 'owner'
 FROM projects p
 JOIN users u ON u.email = 'antoine@example.com'
 WHERE p.id LIKE 'pf-%';
+
+-- The portfolio's categories and themes belong to the same person. Outputs stay common.
+UPDATE tags SET owner_id = (SELECT id FROM users WHERE email = 'antoine@example.com')
+WHERE group_id IN ('grp-category', 'grp-subcategory');
 
 -- Categories follow the portfolio sections. Outputs are set only where the title names them.
 INSERT OR IGNORE INTO project_tags (project_id, tag_id) VALUES

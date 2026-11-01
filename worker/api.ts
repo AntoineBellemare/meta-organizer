@@ -21,6 +21,25 @@ const json = <T extends Parameters<typeof zValidator>[1]>(schema: T) =>
 /** Projects the user is a member of, as a SQL subquery bound to ?1. */
 const VISIBLE = 'SELECT project_id FROM project_members WHERE user_id = ?1';
 
+/**
+ * Tags the user sees, as a SQL condition on the alias t bound to ?1. These are the common tags,
+ * their own, the ones they added by name, and any tag on a project or milestone they can see.
+ */
+const TAG_VISIBLE = `(t.owner_id IS NULL OR t.owner_id = ?1
+  OR EXISTS (SELECT 1 FROM tag_users u WHERE u.tag_id = t.id AND u.user_id = ?1)
+  OR EXISTS (SELECT 1 FROM project_tags pt WHERE pt.tag_id = t.id AND pt.project_id IN (${VISIBLE}))
+  OR EXISTS (SELECT 1 FROM milestones ms WHERE ms.tag_id = t.id AND ms.project_id IN (${VISIBLE})))`;
+
+/** The subset of tagIds the user can see, so a request cannot attach someone else's private tag. */
+async function visibleTagIds(db: D1Database, userId: string, tagIds: string[] = []): Promise<string[]> {
+  if (!tagIds.length) return [];
+  const rows = await db
+    .prepare(`SELECT t.id FROM tags t WHERE t.id IN (SELECT value FROM json_each(?2)) AND ${TAG_VISIBLE}`)
+    .bind(userId, JSON.stringify(tagIds))
+    .all<{ id: string }>();
+  return rows.results.map((r) => r.id);
+}
+
 // ---------------------------------------------------------------- bootstrap
 
 api.get('/bootstrap', async (c) => {
@@ -37,7 +56,13 @@ api.get('/bootstrap', async (c) => {
     db.prepare(`SELECT project_id, user_id, role FROM project_members WHERE project_id IN (${VISIBLE})`).bind(me.id),
     db.prepare(`SELECT project_id, tag_id FROM project_tags WHERE project_id IN (${VISIBLE})`).bind(me.id),
     db.prepare('SELECT id, name, position, marker, badge FROM tag_groups ORDER BY position, name'),
-    db.prepare('SELECT id, group_id, name, color, icon, position FROM tags ORDER BY position, name'),
+    db
+      .prepare(
+        `SELECT t.id, t.group_id, t.name, t.color, t.icon, t.position, t.owner_id,
+           EXISTS (SELECT 1 FROM tag_users u WHERE u.tag_id = t.id AND u.user_id = ?1) AS picked
+         FROM tags t WHERE ${TAG_VISIBLE} ORDER BY t.position, t.name`,
+      )
+      .bind(me.id),
     db
       .prepare(`SELECT id, project_id, title, notes, date, done_at, tag_id FROM milestones WHERE project_id IN (${VISIBLE}) ORDER BY date`)
       .bind(me.id),
@@ -70,7 +95,7 @@ api.get('/bootstrap', async (c) => {
       tagIds: tagsBy.get(row.id as string) ?? [],
     })),
     tagGroups: (groups.results as Record<string, unknown>[]).map((r) => camel<TagGroup>(r)),
-    tags: (tags.results as Record<string, unknown>[]).map((r) => camel<Tag>(r)),
+    tags: (tags.results as Record<string, unknown>[]).map((r) => camel<Tag>({ ...r, picked: r.picked === 1 })),
     milestones: (milestones.results as Record<string, unknown>[]).map((r) => camel<Milestone>(r)),
     todos: (todos.results as Record<string, unknown>[]).map((r) => camel<Todo>(r)),
     reminders: (reminders.results as Record<string, unknown>[]).map((r) => camel<Reminder>(r)),
@@ -128,6 +153,7 @@ api.post('/projects', json(s.projectCreate), async (c) => {
   const db = c.env.DB;
   const me = c.get('user');
   const id = newId();
+  const tagIds = await visibleTagIds(db, me.id, body.tagIds);
   const stmts = [
     db
       .prepare(
@@ -145,9 +171,7 @@ api.post('/projects', json(s.projectCreate), async (c) => {
         body.link ?? '',
       ),
     db.prepare(`INSERT INTO project_members (project_id, user_id, role) VALUES (?, ?, 'owner')`).bind(id, me.id),
-    ...(body.tagIds ?? []).map((tagId) =>
-      db.prepare('INSERT OR IGNORE INTO project_tags (project_id, tag_id) SELECT ?, id FROM tags WHERE id = ?').bind(id, tagId),
-    ),
+    ...tagIds.map((tagId) => db.prepare('INSERT OR IGNORE INTO project_tags (project_id, tag_id) VALUES (?, ?)').bind(id, tagId)),
   ];
   await db.batch(stmts);
   return c.json({ id }, 201);
@@ -176,12 +200,11 @@ api.put('/projects/:id/tags', json(s.projectTagsPut), async (c) => {
   const id = c.req.param('id');
   const db = c.env.DB;
   await requireRole(db, c.get('user').id, id, 'editor');
-  const { tagIds } = c.req.valid('json');
+  // Checked before the delete, since a tag can be visible only through this project.
+  const tagIds = await visibleTagIds(db, c.get('user').id, c.req.valid('json').tagIds);
   await db.batch([
     db.prepare('DELETE FROM project_tags WHERE project_id = ?').bind(id),
-    ...tagIds.map((tagId) =>
-      db.prepare('INSERT OR IGNORE INTO project_tags (project_id, tag_id) SELECT ?, id FROM tags WHERE id = ?').bind(id, tagId),
-    ),
+    ...tagIds.map((tagId) => db.prepare('INSERT OR IGNORE INTO project_tags (project_id, tag_id) VALUES (?, ?)').bind(id, tagId)),
   ]);
   return c.json({ ok: true });
 });
@@ -226,7 +249,7 @@ api.post('/projects/:id/milestones', json(s.milestoneCreate), async (c) => {
   const projectId = c.req.param('id');
   await requireRole(c.env.DB, c.get('user').id, projectId, 'editor');
   const body = c.req.valid('json');
-  await checkMilestoneTag(c.env.DB, body.tagId);
+  await checkMilestoneTag(c.env.DB, c.get('user').id, body.tagId);
   const id = newId();
   await c.env.DB.prepare('INSERT INTO milestones (id, project_id, title, notes, date, tag_id) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(id, projectId, body.title, body.notes ?? '', body.date, body.tagId ?? null)
@@ -239,7 +262,7 @@ api.patch('/milestones/:id', json(s.milestonePatch), async (c) => {
   const db = c.env.DB;
   await requireRole(db, c.get('user').id, await projectIdOf(db, 'milestones', id), 'editor');
   const { done, ...rest } = c.req.valid('json');
-  await checkMilestoneTag(db, rest.tagId);
+  await checkMilestoneTag(db, c.get('user').id, rest.tagId);
   const patch: Record<string, unknown> = { ...rest };
   if (done !== undefined) patch.doneAt = done ? nowIso() : null;
   const { sets, values } = setClause({ title: 'title', notes: 'notes', date: 'date', doneAt: 'done_at', tagId: 'tag_id' }, patch);
@@ -257,11 +280,10 @@ api.delete('/milestones/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/** A milestone's deliverable must be an existing tag. */
-async function checkMilestoneTag(db: D1Database, tagId?: string | null) {
+/** A milestone's deliverable must be a tag the user can see. */
+async function checkMilestoneTag(db: D1Database, userId: string, tagId?: string | null) {
   if (!tagId) return;
-  const tag = await db.prepare('SELECT 1 FROM tags WHERE id = ?').bind(tagId).first();
-  if (!tag) throw new HTTPException(400, { message: 'Unknown tag' });
+  if (!(await visibleTagIds(db, userId, [tagId])).length) throw new HTTPException(400, { message: 'Unknown tag' });
 }
 
 // ---------------------------------------------------------------- todos
@@ -384,7 +406,42 @@ api.delete('/reminders/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-// ---------------------------------------------------------------- tags (shared vocabulary)
+// ---------------------------------------------------------------- tags
+// Groups are shared by everyone. Each tag belongs to the person who made it, and a tag
+// without an owner is common.
+
+interface TagOwnerRow {
+  id: string;
+  owner_id: string | null;
+  owner_name: string | null;
+}
+
+/** Loads a tag with its owner's name. */
+async function tagOwner(db: D1Database, tagId: string): Promise<TagOwnerRow> {
+  const tag = await db
+    .prepare('SELECT t.id, t.owner_id, u.name AS owner_name FROM tags t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ?')
+    .bind(tagId)
+    .first<TagOwnerRow>();
+  if (!tag) throw new HTTPException(404, { message: 'Tag not found' });
+  return tag;
+}
+
+/**
+ * Stops a delete that would strip tags from projects or milestones the user cannot see.
+ * `tagIds` is a subquery bound to ?2.
+ */
+async function checkUnseenUse(db: D1Database, userId: string, tagIds: string, param: string, what: string) {
+  const used = await db
+    .prepare(
+      `SELECT 1 FROM project_tags WHERE tag_id IN (${tagIds}) AND project_id NOT IN (${VISIBLE})
+       UNION ALL
+       SELECT 1 FROM milestones WHERE tag_id IN (${tagIds}) AND project_id NOT IN (${VISIBLE})
+       LIMIT 1`,
+    )
+    .bind(userId, param)
+    .first();
+  if (used) throw new HTTPException(409, { message: `Another person uses ${what} on their projects, so it stays` });
+}
 
 api.post('/tag-groups', json(s.tagGroupCreate), async (c) => {
   const body = c.req.valid('json');
@@ -418,15 +475,42 @@ api.patch('/tag-groups/:id', json(s.tagGroupPatch), async (c) => {
 });
 
 api.delete('/tag-groups/:id', async (c) => {
-  await c.env.DB.prepare('DELETE FROM tag_groups WHERE id = ?').bind(c.req.param('id')).run();
+  const db = c.env.DB;
+  const id = c.req.param('id');
+  const me = c.get('user').id;
+  const other = await db
+    .prepare('SELECT u.name FROM tags t JOIN users u ON u.id = t.owner_id WHERE t.group_id = ? AND t.owner_id != ? LIMIT 1')
+    .bind(id, me)
+    .first<{ name: string }>();
+  if (other) throw new HTTPException(409, { message: `This group holds tags that belong to ${other.name}, so it stays` });
+  await checkUnseenUse(db, me, 'SELECT id FROM tags WHERE group_id = ?2', id, 'tags in this group');
+  await db.prepare('DELETE FROM tag_groups WHERE id = ?').bind(id).run();
   return c.json({ ok: true });
 });
 
 api.post('/tags', json(s.tagCreate), async (c) => {
   const body = c.req.valid('json');
   const db = c.env.DB;
-  const group = await db.prepare('SELECT marker FROM tag_groups WHERE id = ?').bind(body.groupId).first<{ marker: string }>();
+  const me = c.get('user').id;
+  const group = await db
+    .prepare('SELECT name, marker FROM tag_groups WHERE id = ?')
+    .bind(body.groupId)
+    .first<{ name: string; marker: string }>();
   if (!group) throw new HTTPException(404, { message: 'Tag group not found' });
+  // A name another person already uses in this group adds their tag to this user's menus.
+  const existing = await db
+    .prepare(
+      `SELECT t.id, u.name AS owner_name, ${TAG_VISIBLE} AS visible
+       FROM tags t LEFT JOIN users u ON u.id = t.owner_id
+       WHERE t.group_id = ?2 AND t.name = ?3 COLLATE NOCASE`,
+    )
+    .bind(me, body.groupId, body.name)
+    .first<{ id: string; owner_name: string | null; visible: number }>();
+  if (existing?.visible) throw new HTTPException(409, { message: `${group.name} already has a tag named ${body.name}` });
+  if (existing) {
+    await db.prepare('INSERT OR IGNORE INTO tag_users (tag_id, user_id) VALUES (?, ?)').bind(existing.id, me).run();
+    return c.json({ id: existing.id, ownerName: existing.owner_name });
+  }
   const last = await db
     .prepare('SELECT MAX(position) AS p FROM tags WHERE group_id = ?')
     .bind(body.groupId)
@@ -446,7 +530,7 @@ api.post('/tags', json(s.tagCreate), async (c) => {
   }
   const id = newId();
   await db
-    .prepare('INSERT INTO tags (id, group_id, name, color, icon, position) VALUES (?, ?, ?, ?, ?, ?)')
+    .prepare('INSERT INTO tags (id, group_id, name, color, icon, position, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(
       id,
       body.groupId,
@@ -454,20 +538,33 @@ api.post('/tags', json(s.tagCreate), async (c) => {
       color ?? 'neutral',
       body.icon ?? null,
       body.position ?? (last?.p ?? -1) + 1,
+      me,
     )
     .run();
   return c.json({ id }, 201);
 });
 
 api.patch('/tags/:id', json(s.tagPatch), async (c) => {
+  const db = c.env.DB;
+  const tag = await tagOwner(db, c.req.param('id'));
+  if (tag.owner_id && tag.owner_id !== c.get('user').id) throw new HTTPException(403, { message: `This tag belongs to ${tag.owner_name}` });
   const { sets, values } = setClause({ name: 'name', color: 'color', icon: 'icon', position: 'position' }, c.req.valid('json'));
   if (sets.length) {
-    await c.env.DB.prepare(`UPDATE tags SET ${sets.join(', ')} WHERE id = ?`).bind(...values, c.req.param('id')).run();
+    await db.prepare(`UPDATE tags SET ${sets.join(', ')} WHERE id = ?`).bind(...values, tag.id).run();
   }
   return c.json({ ok: true });
 });
 
 api.delete('/tags/:id', async (c) => {
-  await c.env.DB.prepare('DELETE FROM tags WHERE id = ?').bind(c.req.param('id')).run();
+  const db = c.env.DB;
+  const me = c.get('user').id;
+  const tag = await tagOwner(db, c.req.param('id'));
+  // Another person's tag leaves only this user's menus.
+  if (tag.owner_id && tag.owner_id !== me) {
+    await db.prepare('DELETE FROM tag_users WHERE tag_id = ? AND user_id = ?').bind(tag.id, me).run();
+    return c.json({ ok: true });
+  }
+  await checkUnseenUse(db, me, 'SELECT ?2', tag.id, 'this tag');
+  await db.prepare('DELETE FROM tags WHERE id = ?').bind(tag.id).run();
   return c.json({ ok: true });
 });

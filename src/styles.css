@@ -361,6 +361,19 @@ textarea {
 .btn-danger:hover {
   color: var(--critical);
 }
+/* Another person's tag on the Tags page: its mark sits where the color and icon buttons would. */
+.tag-locked {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+}
+.tag-locked .swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
 .icon-btn {
   display: inline-flex;
   align-items: center;

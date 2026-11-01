@@ -58,7 +58,7 @@ export function FilterBar({ model, showRange = false }: { model: Model; showRang
           { value: 'shared', label: 'Shared' },
         ]}
       />
-      {model.groups.map((group) => {
+      {model.groups.filter((group) => group.tags.length).map((group) => {
         const count = group.tags.filter((t) => selected.has(t.id)).length;
         return (
           <Popover

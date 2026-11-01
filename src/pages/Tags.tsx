@@ -1,9 +1,10 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Users, X } from 'lucide-react';
 import { useState } from 'react';
 import { hueOf, type Bootstrap, type ColorKey, type Tag, type TagBadge } from '../../shared/types';
-import { ColorButton, CommitInput, Empty, IconButton, Segmented } from '../components/ui';
+import { ColorButton, CommitInput, Empty, IconButton, Segmented, TagMark } from '../components/ui';
 import { api, useAct } from '../lib/api';
 import type { Model } from '../lib/model';
+import { toast } from '../lib/toast';
 
 const patchTag = (id: string, patch: Partial<Tag>) => (d: Bootstrap): Bootstrap => ({
   ...d,
@@ -33,7 +34,11 @@ export function Tags({ model }: { model: Model }) {
           <p>
             Each group is one way to slice projects, and becomes lanes and matrix axes on the Overview. One group marks its tags with
             color. The others use badges, round for themes and square for deliverables, and square badges can take a color too. A
-            color belongs to one group only, so each hue names one thing. Tags are shared by everyone using this organizer.
+            color belongs to one group only, so each hue names one thing.
+          </p>
+          <p>
+            Groups are shared. Tags you add are yours, and only you can edit them. Common tags, marked with a people icon, belong to everyone. Another person's
+            tags show here when they are on a project you share, or when you add one by typing its name.
           </p>
         </div>
       </div>
@@ -127,41 +132,71 @@ function GroupCard({ model, groupId, counts }: { model: Model; groupId: string; 
         />
       </div>
       <div className="list">
-        {group.tags.map((t) => (
-          <div key={t.id} className="list-row">
-            {style !== 'round' && (
-              <ColorButton
-                value={t.color}
-                unavailable={unavailable(t.id)}
-                onChange={(color) => act(() => api.updateTag(t.id, { color }), patchTag(t.id, { color }))}
+        {group.tags.map((t) => {
+          const owner = t.ownerId && t.ownerId !== model.data.me.id ? (model.userById.get(t.ownerId)?.name ?? 'Someone') : null;
+          if (owner) {
+            // Another person's tag reads as a label. A tag added by name can leave this user's menus.
+            return (
+              <div key={t.id} className="list-row">
+                <span className="tag-locked" aria-hidden>
+                  <TagMark tag={t} model={model} />
+                </span>
+                <span style={{ flex: 1 }}>{t.name}</span>
+                <span className="small muted">{owner}'s</span>
+                <span className="small muted nums">
+                  {counts.get(t.id) ?? 0} {counts.get(t.id) === 1 ? 'project' : 'projects'}
+                </span>
+                {t.picked ? (
+                  <button className="icon-btn" aria-label={`Remove ${t.name} from my menus`} title="Remove from my menus" onClick={() => act(() => api.deleteTag(t.id))}>
+                    <X size={14} />
+                  </button>
+                ) : (
+                  <span className="icon-btn" aria-hidden style={{ visibility: 'hidden' }} />
+                )}
+              </div>
+            );
+          }
+          return (
+            <div key={t.id} className="list-row">
+              {style !== 'round' && (
+                <ColorButton
+                  value={t.color}
+                  unavailable={unavailable(t.id)}
+                  onChange={(color) => act(() => api.updateTag(t.id, { color }), patchTag(t.id, { color }))}
+                />
+              )}
+              {style !== 'color' && (
+                <IconButton value={t.icon} onChange={(icon) => act(() => api.updateTag(t.id, { icon }), patchTag(t.id, { icon }))} />
+              )}
+              <CommitInput
+                className="input-bare"
+                style={{ flex: 1 }}
+                value={t.name}
+                aria-label="Tag name"
+                onCommit={(v) => v.trim() && act(() => api.updateTag(t.id, { name: v.trim() }))}
               />
-            )}
-            {style !== 'color' && (
-              <IconButton value={t.icon} onChange={(icon) => act(() => api.updateTag(t.id, { icon }), patchTag(t.id, { icon }))} />
-            )}
-            <CommitInput
-              className="input-bare"
-              style={{ flex: 1 }}
-              value={t.name}
-              aria-label="Tag name"
-              onCommit={(v) => v.trim() && act(() => api.updateTag(t.id, { name: v.trim() }))}
-            />
-            <span className="small muted nums">
-              {counts.get(t.id) ?? 0} {counts.get(t.id) === 1 ? 'project' : 'projects'}
-            </span>
-            <button
-              className="icon-btn"
-              aria-label={`Delete tag ${t.name}`}
-              onClick={() => {
-                if (confirm(`Delete the tag "${t.name}"? It is removed from ${counts.get(t.id) ?? 0} projects.`)) {
-                  act(() => api.deleteTag(t.id));
-                }
-              }}
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        ))}
+              {t.ownerId === null && (
+                <span className="muted" title="Common tag. Anyone can edit it." aria-label="Common tag" style={{ display: 'inline-flex' }}>
+                  <Users size={13} />
+                </span>
+              )}
+              <span className="small muted nums">
+                {counts.get(t.id) ?? 0} {counts.get(t.id) === 1 ? 'project' : 'projects'}
+              </span>
+              <button
+                className="icon-btn"
+                aria-label={`Delete tag ${t.name}`}
+                onClick={() => {
+                  if (confirm(`Delete the tag "${t.name}"? It is removed from ${counts.get(t.id) ?? 0} projects.`)) {
+                    act(() => api.deleteTag(t.id));
+                  }
+                }}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          );
+        })}
         {group.tags.length === 0 && <Empty>No tags yet.</Empty>}
       </div>
       <form
@@ -170,7 +205,10 @@ function GroupCard({ model, groupId, counts }: { model: Model; groupId: string; 
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          act(() => api.createTag({ groupId: group.id, name: name.trim() })).then(() => setName(''));
+          act(() => api.createTag({ groupId: group.id, name: name.trim() })).then((res) => {
+            if (res?.ownerName) toast(`${name.trim()} is ${res.ownerName}'s tag. It now shows in your menus.`);
+            if (res) setName('');
+          });
         }}
       >
         <input className="input" style={{ flex: 1 }} placeholder={`New ${group.name.toLowerCase()} tag`} value={name} onChange={(e) => setName(e.target.value)} />
