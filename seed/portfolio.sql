@@ -4,13 +4,14 @@
 -- in all three places, then run: npx wrangler d1 execute meta-organizer --remote --file seed/portfolio.sql
 
 -- Category: the three portfolio sections, in the palette's fixed order.
-INSERT OR IGNORE INTO tags (id, group_id, name, color, position) VALUES
-  ('tag-science', 'grp-category', 'Science', 'blue-3', 0),
-  ('tag-artscience', 'grp-category', 'Art-science', 'violet-1', 1);
+INSERT OR IGNORE INTO tags (id, group_id, name, color, icon, position) VALUES
+  ('tag-science', 'grp-category', 'Science', 'blue-3', 'microscope', 0),
+  ('tag-artscience', 'grp-category', 'Art-science', 'violet-1', 'dna', 1);
 -- Categories hold the blue to magenta arc of the wheel, from science to art.
-UPDATE tags SET color = 'blue-3' WHERE id = 'tag-science';
-UPDATE tags SET color = 'violet-1' WHERE id = 'tag-artscience';
-UPDATE tags SET color = 'magenta-3', position = 2 WHERE id = 'tag-art';
+-- Their icons start calendar event titles.
+UPDATE tags SET color = 'blue-3', icon = coalesce(icon, 'microscope') WHERE id = 'tag-science';
+UPDATE tags SET color = 'violet-1', icon = coalesce(icon, 'dna') WHERE id = 'tag-artscience';
+UPDATE tags SET color = 'magenta-3', icon = coalesce(icon, 'palette'), position = 2 WHERE id = 'tag-art';
 DELETE FROM tags WHERE id IN ('tag-research', 'tag-software', 'tag-teaching', 'tag-writing', 'tag-admin');
 
 -- Subcategory: themes that cut across the three sections, shown as badges.

@@ -9,6 +9,7 @@ import {
   Camera,
   Code,
   Database,
+  Dna,
   Disc3,
   Drama,
   Eye,
@@ -91,6 +92,7 @@ export const TAG_ICON: Record<TagIcon, { icon: LucideIcon; label: string }> = {
   languages: { icon: Languages, label: 'Languages' },
   bot: { icon: Bot, label: 'Robot' },
   infinity: { icon: InfinityIcon, label: 'Infinity' },
+  dna: { icon: Dna, label: 'DNA' },
 };
 
 export const tagIcon = (key: string | null | undefined): LucideIcon =>

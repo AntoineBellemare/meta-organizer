@@ -223,12 +223,12 @@ export function ColorButton({
   );
 }
 
-export function IconButton({ value, onChange }: { value: TagIcon | null; onChange: (icon: TagIcon) => void }) {
+export function IconButton({ value, onChange, label = 'Change icon' }: { value: TagIcon | null; onChange: (icon: TagIcon) => void; label?: string }) {
   const Current = tagIcon(value);
   return (
     <Popover
       button={(props) => (
-        <button {...props} type="button" className="icon-btn" aria-label="Change icon">
+        <button {...props} type="button" className="icon-btn" aria-label={label} title={label}>
           <Current size={15} />
         </button>
       )}

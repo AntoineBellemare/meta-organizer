@@ -36,7 +36,7 @@ export const TAG_ICONS = [
   'headphones', 'image', 'film', 'camera', 'package', 'rocket', 'code', 'database',
   'table', 'globe', 'users', 'graduation-cap', 'brain', 'heart-pulse', 'flask-conical',
   'microscope', 'palette', 'sparkles', 'award', 'lightbulb', 'wrench', 'tag', 'brain-circuit',
-  'eye', 'leaf', 'disc-3', 'languages', 'bot', 'infinity',
+  'eye', 'leaf', 'disc-3', 'languages', 'bot', 'infinity', 'dna',
 ] as const;
 export type TagIcon = (typeof TAG_ICONS)[number];
 

@@ -165,9 +165,12 @@ function GroupCard({ model, groupId, counts }: { model: Model; groupId: string; 
                   onChange={(color) => act(() => api.updateTag(t.id, { color }), patchTag(t.id, { color }))}
                 />
               )}
-              {style !== 'color' && (
-                <IconButton value={t.icon} onChange={(icon) => act(() => api.updateTag(t.id, { icon }), patchTag(t.id, { icon }))} />
-              )}
+              {/* Color tags show their swatch in the app, and their icon starts calendar event titles. */}
+              <IconButton
+                value={t.icon}
+                label={style === 'color' ? 'Change calendar icon' : undefined}
+                onChange={(icon) => act(() => api.updateTag(t.id, { icon }), patchTag(t.id, { icon }))}
+              />
               <CommitInput
                 className="input-bare"
                 style={{ flex: 1 }}

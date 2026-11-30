@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { CALENDAR_KINDS, CALENDAR_MARK, NO_CATEGORY, type CalendarKind } from '../shared/calendar';
+import { CALENDAR_KINDS, CALENDAR_MARK, NO_CATEGORY, tagEmoji, type CalendarKind } from '../shared/calendar';
 import { PALETTE_HEX } from '../shared/palette';
 import { addDays } from './db';
 import type { AppEnv } from './env';
@@ -8,6 +8,7 @@ interface Category {
   id: string;
   name: string;
   color: string;
+  icon: string | null;
 }
 
 /**
@@ -38,7 +39,7 @@ export async function calendarFeed(c: Context<AppEnv>) {
   else if (categoryParam !== undefined) {
     only = await db
       .prepare(
-        `SELECT t.id, t.name, t.color FROM tags t JOIN tag_groups g ON g.id = t.group_id
+        `SELECT t.id, t.name, t.color, t.icon FROM tags t JOIN tag_groups g ON g.id = t.group_id
          WHERE t.id = ? AND g.marker = 'color'`,
       )
       .bind(categoryParam)
@@ -62,7 +63,7 @@ export async function calendarFeed(c: Context<AppEnv>) {
     ).bind(user.id),
     // Same rule as the app: a project takes its first tag of the color group, in the group's order.
     db.prepare(
-      `SELECT pt.project_id, t.id, t.name, t.color FROM project_tags pt
+      `SELECT pt.project_id, t.id, t.name, t.color, t.icon FROM project_tags pt
        JOIN tags t ON t.id = pt.tag_id
        JOIN tag_groups g ON g.id = t.group_id
        JOIN project_members pm ON pm.project_id = pt.project_id AND pm.user_id = ?1
@@ -73,7 +74,7 @@ export async function calendarFeed(c: Context<AppEnv>) {
 
   const categoryOf = new Map<string, Category>();
   for (const row of tagged.results as (Category & { project_id: string })[]) {
-    if (!categoryOf.has(row.project_id)) categoryOf.set(row.project_id, { id: row.id, name: row.name, color: row.color });
+    if (!categoryOf.has(row.project_id)) categoryOf.set(row.project_id, { id: row.id, name: row.name, color: row.color, icon: row.icon });
   }
   const keep = (projectId: string) => only === undefined || (categoryOf.get(projectId)?.id ?? null) === (only?.id ?? null);
 
@@ -105,8 +106,8 @@ export async function calendarFeed(c: Context<AppEnv>) {
       `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${date.replace(/-/g, '')}`,
       `DTEND;VALUE=DATE:${addDays(date, 1).replace(/-/g, '')}`,
-      // Calendar cells cut long titles, so the project name comes first.
-      `SUMMARY:${escapeText(`${mark} ${project} · ${item.title}`)}`,
+      // Calendar cells cut long titles, so the kind and category emoji and the project name come first.
+      `SUMMARY:${escapeText(`${mark}${tagEmoji(category?.icon)} ${project} · ${item.title}`)}`,
       `DESCRIPTION:${escapeText(item.notes ? `${about}\n\n${item.notes}` : about)}`,
       `CATEGORIES:${[category?.name ?? 'No category', label].map(escapeText).join(',')}`,
       `URL:${c.env.APP_URL}/projects/${item.project_id}`,

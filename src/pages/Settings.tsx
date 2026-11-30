@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { CALENDAR_MARK, calendarFeedUrl, NO_CATEGORY, type CalendarKind } from '../../shared/calendar';
+import { CALENDAR_MARK, calendarFeedUrl, NO_CATEGORY, tagEmoji, type CalendarKind } from '../../shared/calendar';
 import { PALETTE_HEX } from '../../shared/palette';
 import { CommitInput, Segmented } from '../components/ui';
 import { api, getDevUser, setDevUser, useAct } from '../lib/api';
@@ -88,7 +88,7 @@ export function Settings({ model }: { model: Model }) {
       <section className="card stack" style={{ gap: 12 }}>
         <h2>Calendar feed</h2>
         <p className="small secondary" style={{ margin: 0 }}>
-          Each line below is its own calendar, one per {model.colorGroup?.name.toLowerCase() ?? 'category'} for milestones and one for todos, so your calendar app shows or hides each one and colors it like the {model.colorGroup?.name.toLowerCase() ?? 'category'}. Event titles start with the project name, with {CALENDAR_MARK.milestones} for a milestone, {CALENDAR_MARK.done} for a done milestone and {CALENDAR_MARK.todos} for a todo. The links work without signing in, so keep them private. A new link replaces all of them.
+          Each line below is its own calendar, one per {model.colorGroup?.name.toLowerCase() ?? 'category'} for milestones and one for todos, so your calendar app shows or hides each one and colors it like the {model.colorGroup?.name.toLowerCase() ?? 'category'}. Event titles start with {CALENDAR_MARK.milestones} for a milestone, {CALENDAR_MARK.done} for a done milestone or {CALENDAR_MARK.todos} for a todo, then the {model.colorGroup?.name.toLowerCase() ?? 'category'}'s icon and the project name. Set each icon on the Tags page. The links work without signing in, so keep them private. A new link replaces all of them.
         </p>
         {me.calendarUrl ? (
           <>
@@ -188,8 +188,8 @@ function CalendarFeeds({ model, base }: { model: Model; base: string }) {
   const open = model.data.projects.filter((p) => p.status !== 'archived');
   const uncategorized = group ? open.some((p) => projectTagsIn(model, p, group.id).length === 0) : false;
   const rows = [
-    ...(group?.tags ?? []).map((t) => ({ key: t.id, name: t.name, color: t.color as string })),
-    ...(uncategorized ? [{ key: NO_CATEGORY, name: `No ${group!.name.toLowerCase()}`, color: 'neutral' }] : []),
+    ...(group?.tags ?? []).map((t) => ({ key: t.id, name: t.name, color: t.color as string, emoji: tagEmoji(t.icon) })),
+    ...(uncategorized ? [{ key: NO_CATEGORY, name: `No ${group!.name.toLowerCase()}`, color: 'neutral', emoji: '' }] : []),
   ];
 
   return (
@@ -217,7 +217,10 @@ function CalendarFeeds({ model, base }: { model: Model; base: string }) {
             <div className="feed-row" key={r.key}>
               <div className="feed-name">
                 <span className="swatch" style={{ background: colorVar(r.color) }} />
-                <span>{r.name}</span>
+                <span>
+                  {r.emoji && <span aria-hidden>{r.emoji} </span>}
+                  {r.name}
+                </span>
                 <button
                   className="feed-hex nums"
                   title={`Copy ${hex}`}
