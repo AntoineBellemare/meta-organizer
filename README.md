@@ -159,7 +159,7 @@ Sign-in uses OAuth 2.1. `@cloudflare/workers-oauth-provider` wraps the Worker. I
    npx wrangler secret put ACCESS_CLIENT_SECRET
    ```
 3. Let MCP clients through the self-hosted Access application, as for the calendar feed. Add an Access application with the paths `organizer.antoinebellemare.com/mcp`, `organizer.antoinebellemare.com/oauth/*` and `organizer.antoinebellemare.com/.well-known/*` and a **Bypass** policy. The Worker's OAuth server guards these paths. `/mcp` needs a token, and a token comes only after the Access for SaaS sign-in.
-4. Deploy. The first deploy creates the `OAUTH_KV` namespace, since its binding has no id.
+4. Deploy. The `OAUTH_KV` namespace (`meta-organizer-oauth-kv`) already exists, and `wrangler.jsonc` names its id.
 5. Check that the discovery document answers with JSON, which shows the bypass works.
    ```bash
    curl https://organizer.antoinebellemare.com/.well-known/oauth-authorization-server

@@ -16,9 +16,9 @@
     "run_worker_first": ["/api/*", "/cal/*", "/mcp", "/oauth/*", "/.well-known/*"]
   },
 
-  // Grants, clients and tokens of the MCP connector's OAuth server. With no id, the first
-  // deploy creates the namespace and later deploys reuse it.
-  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  // Grants, clients and tokens of the MCP connector's OAuth server. The first deploy created
+  // the namespace (meta-organizer-oauth-kv), and the id keeps every later deploy on it.
+  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "0e0240956bcc4ef7af1cdfc243088b9c" }],
 
   "d1_databases": [
     {
