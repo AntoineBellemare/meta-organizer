@@ -14,9 +14,9 @@ export interface Env {
   /** Local development only. Ignored for any hostname other than localhost. */
   DEV_USER_EMAIL?: string;
   /**
-   * Client ID and secret of the Access for SaaS (OIDC) application that signs people in to the
-   * MCP connector. Both are Worker secrets. Without them the connector's sign-in reports that it
-   * is not set up, and the rest of the app works as before.
+   * Client ID (a var in wrangler.jsonc) and client secret (a Worker secret) of the Access for SaaS
+   * (OIDC) application that signs people in to the MCP connector. Without the secret the
+   * connector's sign-in reports that it is not set up, and the rest of the app works as before.
    */
   ACCESS_CLIENT_ID?: string;
   ACCESS_CLIENT_SECRET?: string;

@@ -41,6 +41,9 @@
     "ACCESS_TEAM_DOMAIN": "antoine-bellemare.cloudflareaccess.com",
     "ACCESS_AUD": "88ed30df675d1368433da39b89d5c52f8ecd2d6695d3e3f29e0388f07af240fb",
     "ALLOWED_EMAILS": "antoine.bellemare9@gmail.com,marestarellas@gmail.com",
+    // Client ID of the "Organizer connector" Access for SaaS (OIDC) application. It is public,
+    // since it appears in every sign-in URL. Its client secret is the Worker secret ACCESS_CLIENT_SECRET.
+    "ACCESS_CLIENT_ID": "c2c315b15f98ae438274000f55904f841033f36a183e502a49ad2af8e58d5109",
     "MAIL_FROM": "organizer@antoinebellemare.com"
   },
 

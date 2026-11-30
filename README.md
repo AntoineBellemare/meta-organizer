@@ -151,10 +151,7 @@ Sign-in uses OAuth 2.1. `@cloudflare/workers-oauth-provider` wraps the Worker. I
    - Redirect URL: `https://organizer.antoinebellemare.com/oauth/callback`.
    - Copy the **Client ID** and **Client secret**.
    - Policy: Allow, with your email and Mar's. Identity provider: One-time PIN.
-2. Store the two values as Worker secrets.
-   ```bash
-   npx wrangler secret put ACCESS_CLIENT_ID
-   ```
+2. Put the Client ID in `ACCESS_CLIENT_ID` under `vars` in `wrangler.jsonc` (it is public), and store the Client secret as a Worker secret, either in the dashboard (Workers & Pages > meta-organizer > Settings > Variables and Secrets, type Secret) or from the command line.
    ```bash
    npx wrangler secret put ACCESS_CLIENT_SECRET
    ```
