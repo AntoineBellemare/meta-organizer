@@ -7,15 +7,22 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const jwksByIssuer = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 /**
+ * The stand-in email on localhost when DEV_USER_EMAIL is set, or null anywhere else.
+ * The X-Dev-User header switches user to test sharing.
+ */
+export function devEmail(request: Request, env: Env): string | null {
+  const { hostname } = new URL(request.url);
+  if (!env.DEV_USER_EMAIL || !LOCAL_HOSTS.has(hostname)) return null;
+  return (request.headers.get('x-dev-user') || env.DEV_USER_EMAIL).trim().toLowerCase();
+}
+
+/**
  * Identifies the caller from the Cloudflare Access JWT. On localhost, DEV_USER_EMAIL
- * stands in for Access, and the X-Dev-User header switches user to test sharing.
+ * stands in for Access.
  */
 async function callerEmail(request: Request, env: Env): Promise<{ email: string; dev: boolean } | null> {
-  const { hostname } = new URL(request.url);
-  if (env.DEV_USER_EMAIL && LOCAL_HOSTS.has(hostname)) {
-    const email = request.headers.get('x-dev-user') || env.DEV_USER_EMAIL;
-    return { email: email.trim().toLowerCase(), dev: true };
-  }
+  const dev = devEmail(request, env);
+  if (dev) return { email: dev, dev: true };
 
   const token = request.headers.get('cf-access-jwt-assertion');
   const team = env.ACCESS_TEAM_DOMAIN.replace(/^https?:\/\//, '').replace(/\/+$/, '');
@@ -35,13 +42,13 @@ async function callerEmail(request: Request, env: Env): Promise<{ email: string;
   }
 }
 
-function isAllowed(email: string, env: Env) {
+export function isAllowed(email: string, env: Env) {
   const allowed = env.ALLOWED_EMAILS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   return allowed.length === 0 || allowed.includes(email);
 }
 
 /** Finds the user row for an email, creating it on first sign-in. */
-async function userFor(db: D1Database, email: string): Promise<UserRow> {
+export async function userFor(db: D1Database, email: string): Promise<UserRow> {
   const existing = await db.prepare('SELECT * FROM users WHERE email = ?').bind(email).first<UserRow>();
   if (existing) return existing;
 

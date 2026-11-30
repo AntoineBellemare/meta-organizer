@@ -269,7 +269,11 @@ export function Toasts() {
     <div className="toasts" aria-live="polite">
       {toasts.map((t) => (
         <div className="toast" key={t.id}>
-          <AlertCircle size={16} color="var(--critical)" aria-hidden />
+          {t.kind === 'done' ? (
+            <CheckCircle2 size={16} color="var(--good)" aria-hidden />
+          ) : (
+            <AlertCircle size={16} color="var(--critical)" aria-hidden />
+          )}
           <span>{t.message}</span>
           <button className="icon-btn" onClick={() => dismissToast(t.id)} aria-label="Dismiss">
             <X size={14} />

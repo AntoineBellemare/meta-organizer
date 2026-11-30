@@ -11,7 +11,10 @@ organizer.antoinebellemare.com        Cloudflare Access (your email + Mar's)
    |-- static assets   React app (Vite build)
    |-- /api/*          Hono API, verifies the Access JWT on every request
    |-- /cal/<token>    private iCalendar feed (Access bypass, token in the path)
+   |-- /mcp            MCP server for Claude (Access bypass, OAuth bearer token)
+   |-- /oauth/*        connector sign-in through an Access for SaaS application
    |-- cron */5        due reminders + daily digest, sent through send_email
+   |-- KV              OAuth clients, grants and tokens of the connector
    `-- D1              SQLite database
 ```
 
@@ -23,6 +26,7 @@ The app and the API share one hostname, so the Access session cookie reaches eve
 | API | Hono, request bodies validated with zod (`shared/schemas.ts`) |
 | Database | D1, migrations in `migrations/` |
 | Login | Cloudflare Access, JWT checked in `worker/auth.ts` with `jose` |
+| Connector | MCP server (`@modelcontextprotocol/sdk`, stateless streamable HTTP) behind `@cloudflare/workers-oauth-provider` |
 | Frontend | React 19, React Router, TanStack Query, plain CSS tokens in `src/styles.css` |
 | Charts | Hand-written SVG and CSS in `src/viz/`. `scripts/palette.mjs` generates the tag colors, eleven hues around the OKLCH wheel in four lightness steps per theme. Buttons, avatars and chart marks use neutral ink |
 
@@ -35,6 +39,7 @@ The app and the API share one hostname, so the Access session cookie reaches eve
 - One tag group marks its tags with color (Category by default). Every other group marks its tags with badges carrying an icon, round and outlined for themes or square and solid for deliverables (Output shows a page for Paper, a microphone for Talk, and so on). Each group claims its own hues and each tag its own shade. Categories hold blue, violet and magenta. Outputs hold the red to cyan side, with public work in red, coral and orange, texts in yellow and lime, and releases in green, teal and cyan, each output on its own hue or a far shade. The Tags page sets which group carries color and blocks hues another group owns. A project's dot and timeline bar take the color of its tag in the color group, and gray when it has none. Tags of the color group also carry an icon, used only in calendar event titles.
 - `milestones` and `todos` belong to a project. A milestone can name the output it delivers (a Paper submission, a Dataset release). A todo can point at a milestone and at an assignee who is a member of the project.
 - `reminders` belong to one user and point at a todo, a milestone or the project.
+- `history` records every create, edit and delete of a project, milestone or todo with the item's state before and after, who made it, and whether it came from the app or a connector (and which one). Entries keep the project's title, so they outlive a deleted project.
 
 Filters combine tags with OR inside a group and AND across groups. Selecting Art and Research (both Category) with Paper (Output) shows Art-or-Research projects that produce a paper.
 
@@ -47,6 +52,7 @@ Filters combine tags with OR inside a group and AND across groups. Selecting Art
 - **Projects**. Cards with status, time elapsed, tags, next milestone and todo progress.
 - **Project page**. Summary, details, tags, people and sharing, a milestone strip, milestones and todos.
 - **Agenda**. Todos and milestones across projects, grouped into Late, Today, Tomorrow, this week, next week, later and undated.
+- **History**. Every recorded change, newest first, filtered to connectors or the app, with an Undo button on each. The clock button on a project page opens its own history.
 - **Tags** and **Settings** (profile, reminders, digest hour, time zone, calendar feed, theme).
 
 ## Local development
@@ -132,17 +138,80 @@ It needs one repository secret.
 - Calendar apps show, hide and color whole calendars, so the feed splits into one calendar per tag of the color group and kind. `?kind=milestones` or `?kind=todos` keeps one kind, and `?category=<tag id>` keeps the projects whose color comes from that tag (`?category=none` keeps projects without one). Each calendar keeps its category's hue, at the darkest palette step for milestones and the lightest for todos, so hue reads as category and brightness as kind. Projects without a category and the All projects calendars are gray at the same two steps. The Settings card lists every combination with an add button for Google or Apple, or a copy button, and the hex code of each calendar. The feed carries the color as `X-APPLE-CALENDAR-COLOR`, which Apple Calendar can take on subscription. Google and Outlook need the hex code entered by hand once per calendar.
 - Event titles start with an emoji for the kind (🏁 milestone, ✅ done milestone, 📌 todo), then the emoji of the project's category icon and the project name, as in `🏁🔬 Sea Project · Submit paper`. Each category's icon is set on the Tags page, and `shared/calendar.ts` maps every tag icon to its emoji. Each event's description holds the link to its project page, since Google Calendar hides the feed's URL field. The feed is read-only, so dates change in the organizer and reach the calendar at its next refresh.
 
+## MCP connector for Claude
+
+`/mcp` is an MCP server, so Claude can read and change the organizer during a conversation and combine it with other connectors, such as Google Drive, and with local files, such as an Obsidian vault. The tools are `list_projects`, `get_project`, `search`, `upcoming`, `list_tags`, `create_project`, `update_project`, `create_milestone`, `update_milestone`, `create_todo`, `update_todo`, `recent_changes` and `undo_change` (`worker/mcp.ts`). Tools take a project by id or title, and every result carries the project's page URL. Each tool calls the REST routes of `worker/api.ts` as the signed-in person, so the connector sees and edits exactly what that person sees and edits in the app.
+
+Sign-in uses OAuth 2.1. `@cloudflare/workers-oauth-provider` wraps the Worker. It serves discovery (`/.well-known/...`), client registration (`/oauth/register`) and tokens (`/oauth/token`), and it checks the bearer token on `/mcp`. `/oauth/authorize` shows a consent page that names the client and where its access goes. Approving sends the browser to an Access for SaaS application, and `/oauth/callback` (`worker/oauth.ts`) verifies the Access identity, checks `ALLOWED_EMAILS` and issues the grant for that person. Access tokens last one hour and refresh tokens 30 days.
+
+### Setup
+
+1. Create the Access for SaaS application (Zero Trust > Access controls > Applications > Create new application > SaaS application).
+   - Name it, for example "Organizer connector", choose **OIDC** and add the application.
+   - Redirect URL: `https://organizer.antoinebellemare.com/oauth/callback`.
+   - Copy the **Client ID** and **Client secret**.
+   - Policy: Allow, with your email and Mar's. Identity provider: One-time PIN.
+2. Store the two values as Worker secrets.
+   ```bash
+   npx wrangler secret put ACCESS_CLIENT_ID
+   ```
+   ```bash
+   npx wrangler secret put ACCESS_CLIENT_SECRET
+   ```
+3. Let MCP clients through the self-hosted Access application, as for the calendar feed. Add an Access application with the paths `organizer.antoinebellemare.com/mcp`, `organizer.antoinebellemare.com/oauth/*` and `organizer.antoinebellemare.com/.well-known/*` and a **Bypass** policy. The Worker's OAuth server guards these paths. `/mcp` needs a token, and a token comes only after the Access for SaaS sign-in.
+4. Deploy. The first deploy creates the `OAUTH_KV` namespace, since its binding has no id.
+5. Check that the discovery document answers with JSON, which shows the bypass works.
+   ```bash
+   curl https://organizer.antoinebellemare.com/.well-known/oauth-authorization-server
+   ```
+
+### Connecting Claude
+
+- **Claude apps and Claude Code.** On claude.ai, open Settings > Connectors > Add custom connector and enter `https://organizer.antoinebellemare.com/mcp`. Connecting opens the consent page, then the Access PIN login. Connectors on a Claude account also reach the Claude desktop and mobile apps and Claude Code sessions signed in to that account.
+- **Claude Code alone.** Add the server, then sign in from `/mcp` inside `claude`.
+  ```bash
+  claude mcp add --transport http organizer https://organizer.antoinebellemare.com/mcp
+  ```
+- Mar connects the same way with Mar's own account and sees only Mar's projects.
+
+### Local development
+
+On localhost with `DEV_USER_EMAIL`, `/mcp` without a token answers as the dev user (`X-Dev-User` switches user), and approving the consent page signs in as the dev user without Access. The MCP Inspector connects to `http://localhost:5173/mcp`.
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+## Guardrails and recovery
+
+Three layers protect the data, from a single edit to the whole database.
+
+1. **No deletions by connectors.** The MCP server has no delete tools. Its instructions ask the agent to report what it changed and to reverse its own mistakes with `undo_change`.
+2. **Change history with undo** (`worker/history.ts`). A middleware on the REST API stores the state before and after every successful write to a project, milestone or todo, from the app and from connectors alike. Undo puts the item back in its earlier state. An edit is reverted, a created item is removed, and a deleted item comes back with its id. A deleted project comes back with its tags, members, milestones and todos. When the item changed again after the entry, undo stops and asks first, since it would overwrite those later changes. Every undo is itself an entry, so it can be undone too. Editors undo changes on projects they can edit, and only the owner can bring back a deleted project. Entries are never pruned.
+3. **Whole-database restore.** D1 Time Travel restores the database to any minute of the last 30 days on the Workers Paid plan (7 days on Free). Restoring replaces everything after that minute, the history included, and prints a bookmark that undoes the restore itself.
+   ```bash
+   npx wrangler d1 time-travel info meta-organizer --timestamp "2026-12-01T09:00:00-05:00"
+   ```
+   ```bash
+   npx wrangler d1 time-travel restore meta-organizer --timestamp "2026-12-01T09:00:00-05:00"
+   ```
+   A file copy of the database, for safekeeping outside Cloudflare:
+   ```bash
+   npx wrangler d1 export meta-organizer --remote --output organizer-backup.sql
+   ```
+
+The history covers projects, milestones and todos. Changes to tags, tag groups, reminders and profiles go unrecorded, and so do the side effects of removing a member (their todo assignments and reminders), which Time Travel still covers.
+
 ## Project layout
 
 ```
 .github/       deploy workflow
 shared/        types, request schemas, calendar feed options and palette hexes used by both sides
-worker/        Hono API, auth, cron, mail, calendar feed
+worker/        Hono API, auth, cron, mail, calendar feed, change history, MCP server and its OAuth sign-in
 migrations/    D1 schema and default tags
 seed/          dev users, the portfolio, and dated sample projects
 src/lib/       API client, dates, filters, derived model
 src/viz/       timeline, tag matrix, workload chart
-src/pages/     Overview, Projects, ProjectDetail, Agenda, Tags, Settings
+src/pages/     Overview, Projects, ProjectDetail, Agenda, History, Tags, Settings
 ```
 
 ## Limitations
@@ -151,4 +220,5 @@ src/pages/     Overview, Projects, ProjectDetail, Agenda, Tags, Settings
 - Todos have no recurrence, and the timeline has no drag-to-reschedule.
 - Reminders arrive by email only. Push notifications for the installed phone app would need a service worker and VAPID keys.
 - Data refreshes when the window regains focus. Two people editing the same todo at once both write, and the last write wins.
-- There are no automated tests. The API was checked by hand for visibility, roles, validation and the Access-only production path.
+- The app has no page listing connected clients. Removing an email from `ALLOWED_EMAILS` cuts that person's connectors off at the next request.
+- There are no automated tests. The API was checked by hand for visibility, roles, validation and the Access-only production path. The MCP tools, the OAuth flow up to the Access hop, and history with undo (edits, creations, deletions, whole projects, conflicts and permissions) were checked against the local dev server.

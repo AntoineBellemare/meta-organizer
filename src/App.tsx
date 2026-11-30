@@ -1,4 +1,4 @@
-import { CalendarCheck, FolderKanban, LayoutDashboard, Settings as SettingsIcon, Tags as TagsIcon, Waypoints } from 'lucide-react';
+import { CalendarCheck, FolderKanban, History as HistoryIcon, LayoutDashboard, Settings as SettingsIcon, Tags as TagsIcon, Waypoints } from 'lucide-react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import type { Bootstrap } from '../shared/types';
 import { Avatar, SessionEnded, Toasts } from './components/ui';
@@ -7,6 +7,7 @@ import { todayIso } from './lib/dates';
 import { useModel, type Model } from './lib/model';
 import { SessionEndedError, useSessionEnded } from './lib/session';
 import { Agenda } from './pages/Agenda';
+import { History } from './pages/History';
 import { Overview } from './pages/Overview';
 import { ProjectDetail } from './pages/ProjectDetail';
 import { Projects } from './pages/Projects';
@@ -50,6 +51,7 @@ function Shell({ data }: { data: Bootstrap }) {
           <Route path="/projects/:id" element={<ProjectDetail model={model} />} />
           <Route path="/agenda" element={<Agenda model={model} />} />
           <Route path="/tags" element={<Tags model={model} />} />
+          <Route path="/history" element={<History model={model} />} />
           <Route path="/settings" element={<Settings model={model} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
@@ -70,6 +72,7 @@ function Sidebar({ model }: { model: Model }) {
     { to: '/projects', label: 'Projects', icon: FolderKanban },
     { to: '/agenda', label: 'Agenda', icon: CalendarCheck, badge: late },
     { to: '/tags', label: 'Tags', icon: TagsIcon },
+    { to: '/history', label: 'History', icon: HistoryIcon },
     { to: '/settings', label: 'Settings', icon: SettingsIcon },
   ];
   return (

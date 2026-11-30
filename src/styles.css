@@ -1322,3 +1322,36 @@ button.chip[aria-pressed='false'] {
     align-items: stretch;
   }
 }
+
+/* ------------------------------------------------------------------ history */
+
+.history-row {
+  align-items: flex-start;
+  padding: 10px 4px;
+}
+.history-row .when {
+  width: 64px;
+  flex: none;
+  padding-top: 2px;
+}
+.history-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.history-summary {
+  overflow-wrap: anywhere;
+}
+.history-row.undone .history-summary {
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .history-row {
+    flex-wrap: wrap;
+  }
+  .history-row .when {
+    width: auto;
+  }
+}

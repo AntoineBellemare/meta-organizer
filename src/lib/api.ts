@@ -15,7 +15,7 @@ import type {
   TodoCreate,
   TodoPatch,
 } from '../../shared/schemas';
-import type { Bootstrap } from '../../shared/types';
+import type { Bootstrap, HistoryItem } from '../../shared/types';
 import { endSession, SessionEndedError } from './session';
 import { toast } from './toast';
 
@@ -35,6 +35,16 @@ export function setDevUser(email: string | null) {
     else localStorage.removeItem(DEV_USER_KEY);
   } catch {
     /* storage unavailable */
+  }
+}
+
+/** A failed API call, with its HTTP status so callers can tell a conflict from other errors. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
   }
 }
 
@@ -59,7 +69,7 @@ async function request<T = { ok: true }>(method: string, path: string, body?: un
   }
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: unknown };
-    throw new Error(typeof data.error === 'string' ? data.error : `Request failed (${res.status})`);
+    throw new ApiError(typeof data.error === 'string' ? data.error : `Request failed (${res.status})`, res.status);
   }
   return (await res.json()) as T;
 }
@@ -98,6 +108,14 @@ export const api = {
   createTag: (body: TagCreate) => request<Id & { ownerName?: string | null }>('POST', '/tags', body),
   updateTag: (id: string, patch: TagPatch) => request('PATCH', `/tags/${id}`, patch),
   deleteTag: (id: string) => request('DELETE', `/tags/${id}`),
+
+  history: (opts: { project?: string; source?: 'app' | 'connector'; before?: string; limit?: number }) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(opts)) if (v !== undefined && v !== '') q.set(k, String(v));
+    return request<{ items: HistoryItem[] }>('GET', `/history?${q}`);
+  },
+  /** Puts the item back as it was before the change. force overwrites later changes to it. */
+  undoChange: (id: string, force = false) => request<{ ok: true; summary: string }>('POST', `/history/${id}/undo${force ? '?force=1' : ''}`),
 };
 
 export const BOOTSTRAP_KEY = ['bootstrap'] as const;

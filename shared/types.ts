@@ -100,6 +100,24 @@ export interface Tag {
   picked: boolean;
 }
 
+/** One recorded change to a project, milestone or todo. */
+export interface HistoryItem {
+  id: string;
+  createdAt: string;
+  userName: string | null;
+  /** app for the organizer itself, connector for an MCP client such as Claude. */
+  source: 'app' | 'connector';
+  client: string | null;
+  entity: 'project' | 'milestone' | 'todo';
+  entityId: string;
+  action: 'create' | 'update' | 'delete' | 'undo';
+  summary: string;
+  projectId: string | null;
+  projectTitle: string;
+  undoOf: string | null;
+  undoneAt: string | null;
+}
+
 export interface Milestone {
   id: string;
   projectId: string;

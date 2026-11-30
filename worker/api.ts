@@ -3,10 +3,14 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import * as s from '../shared/schemas';
 import { HUES, STEPS, hueOf, type Bootstrap, type Milestone, type Project, type ProjectMember, type Reminder, type Tag, type TagGroup, type Todo, type Hue } from '../shared/types';
+import { listHistory, recordHistory, undoEntry } from './history';
 import { camel, meFrom, newId, nowIso, projectIdOf, publicUser, requireRole, setClause } from './db';
 import type { AppEnv, UserRow } from './env';
 
 export const api = new Hono<AppEnv>();
+
+// Every successful write to a project, milestone or todo goes into the change history.
+api.use('*', recordHistory);
 
 // Invalid bodies get a 400 with the first issue as a readable message.
 const json = <T extends Parameters<typeof zValidator>[1]>(schema: T) =>
@@ -376,6 +380,25 @@ api.delete('/todos/:id', async (c) => {
   await requireRole(db, c.get('user').id, await projectIdOf(db, 'todos', id), 'editor');
   await db.prepare('DELETE FROM todos WHERE id = ?').bind(id).run();
   return c.json({ ok: true });
+});
+
+// ---------------------------------------------------------------- history
+
+api.get('/history', async (c) => {
+  const source = c.req.query('source');
+  const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+  const items = await listHistory(c.env.DB, c.get('user'), {
+    projectId: c.req.query('project') || undefined,
+    source: source === 'app' || source === 'connector' ? source : undefined,
+    before: c.req.query('before') || undefined,
+    limit,
+  });
+  return c.json({ items });
+});
+
+api.post('/history/:id/undo', async (c) => {
+  const force = c.req.query('force') === '1';
+  return c.json(await undoEntry(c.env.DB, c.get('user'), c.get('via'), c.req.param('id'), force));
 });
 
 // ---------------------------------------------------------------- reminders

@@ -1,3 +1,5 @@
+import type { OAuthHelpers } from '@cloudflare/workers-oauth-provider';
+
 export interface Env {
   DB: D1Database;
   MAILER?: SendEmail;
@@ -11,6 +13,24 @@ export interface Env {
   MAIL_FROM: string;
   /** Local development only. Ignored for any hostname other than localhost. */
   DEV_USER_EMAIL?: string;
+  /**
+   * Client ID and secret of the Access for SaaS (OIDC) application that signs people in to the
+   * MCP connector. Both are Worker secrets. Without them the connector's sign-in reports that it
+   * is not set up, and the rest of the app works as before.
+   */
+  ACCESS_CLIENT_ID?: string;
+  ACCESS_CLIENT_SECRET?: string;
+  /** Grants, clients and tokens of the MCP connector's OAuth server. */
+  OAUTH_KV: KVNamespace;
+  /** Helpers the OAuth provider adds to env for the sign-in routes in worker/oauth.ts. */
+  OAUTH_PROVIDER: OAuthHelpers;
+}
+
+/** What a connector's access token carries, set when the person signs in. */
+export interface McpProps {
+  email: string;
+  /** The client's registered name, such as Claude, recorded with each change it makes. */
+  client?: string;
 }
 
 export interface UserRow {
@@ -27,5 +47,6 @@ export interface UserRow {
 
 export type AppEnv = {
   Bindings: Env;
-  Variables: { user: UserRow; dev: boolean };
+  /** `via` names the MCP client a request came through. It is unset for the app. */
+  Variables: { user: UserRow; dev: boolean; via?: string };
 };

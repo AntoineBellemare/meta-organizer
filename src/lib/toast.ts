@@ -3,6 +3,8 @@ import { useSyncExternalStore } from 'react';
 export interface Toast {
   id: number;
   message: string;
+  /** error (the default) for failures, done for confirmations. */
+  kind: 'error' | 'done';
 }
 
 let toasts: Toast[] = [];
@@ -10,9 +12,9 @@ let nextId = 1;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-export function toast(message: string) {
+export function toast(message: string, kind: Toast['kind'] = 'error') {
   const id = nextId++;
-  toasts = [...toasts, { id, message }];
+  toasts = [...toasts, { id, message, kind }];
   emit();
   setTimeout(() => dismissToast(id), 5000);
 }

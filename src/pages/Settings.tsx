@@ -223,7 +223,7 @@ function CalendarFeeds({ model, base }: { model: Model; base: string }) {
               return (
                 <div className="feed-cell" key={kind}>
                   <FeedLink app={app} kind={kind} name={`${r.name} · ${KIND_LABEL[kind]}`} url={calendarFeedUrl(base, { kind, category: r.key })} />
-                  <button className="feed-hex nums" title={`Copy ${hex}`} onClick={() => navigator.clipboard.writeText(hex).then(() => toast(`Copied ${hex}`))}>
+                  <button className="feed-hex nums" title={`Copy ${hex}`} onClick={() => navigator.clipboard.writeText(hex).then(() => toast(`Copied ${hex}`, 'done'))}>
                     <span className="swatch" style={{ background: hex }} />
                     {hex}
                   </button>
@@ -246,7 +246,7 @@ function FeedLink({ app, kind, name, url }: { app: FeedApp; kind?: CalendarKind;
   const webcal = url.replace(/^https?:\/\//, 'webcal://');
   if (app === 'copy') {
     return (
-      <button className="btn" aria-label={`Copy the ${name} link`} onClick={() => navigator.clipboard.writeText(url).then(() => toast(`Copied the ${name} link`))}>
+      <button className="btn" aria-label={`Copy the ${name} link`} onClick={() => navigator.clipboard.writeText(url).then(() => toast(`Copied the ${name} link`, 'done'))}>
         <Copy size={14} /> {label}
       </button>
     );

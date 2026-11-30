@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, LogOut, Plus, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, ExternalLink, History as HistoryIcon, LogOut, Plus, Trash2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PROJECT_STATUSES, type Bootstrap, type Project } from '../../shared/types';
@@ -60,6 +60,9 @@ function ProjectView({ project: p, model }: { project: Project; model: Model }) 
           )}
         </div>
         <ReminderButton projectId={p.id} date={p.endDate} reminders={model.data.reminders} />
+        <Link to={`/history?project=${p.id}`} className="icon-btn" title="Change history" aria-label="Change history">
+          <HistoryIcon size={16} />
+        </Link>
       </div>
       {prog.total > 0 && (
         <div className="row small secondary" style={{ flexWrap: 'nowrap' }}>
