@@ -1,11 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import { CALENDAR_MARK, calendarFeedUrl, NO_CATEGORY, tagEmoji, type CalendarKind } from '../../shared/calendar';
-import { PALETTE_HEX } from '../../shared/palette';
+import { CALENDAR_MARK, calendarColor, calendarFeedUrl, NO_CATEGORY, tagEmoji, type CalendarKind } from '../../shared/calendar';
 import { CommitInput, Segmented } from '../components/ui';
 import { api, getDevUser, setDevUser, useAct } from '../lib/api';
-import { colorVar, projectTagsIn, type Model } from '../lib/model';
+import { projectTagsIn, type Model } from '../lib/model';
 import { applyTheme, getTheme, type ThemeChoice } from '../lib/theme';
 import { toast } from '../lib/toast';
 
@@ -88,7 +87,7 @@ export function Settings({ model }: { model: Model }) {
       <section className="card stack" style={{ gap: 12 }}>
         <h2>Calendar feed</h2>
         <p className="small secondary" style={{ margin: 0 }}>
-          Each line below is its own calendar, one per {model.colorGroup?.name.toLowerCase() ?? 'category'} for milestones and one for todos, so your calendar app shows or hides each one and colors it like the {model.colorGroup?.name.toLowerCase() ?? 'category'}. Event titles start with {CALENDAR_MARK.milestones} for a milestone, {CALENDAR_MARK.done} for a done milestone or {CALENDAR_MARK.todos} for a todo, then the {model.colorGroup?.name.toLowerCase() ?? 'category'}'s icon and the project name. Set each icon on the Tags page. The links work without signing in, so keep them private. A new link replaces all of them.
+          Each line below is its own calendar, one per {model.colorGroup?.name.toLowerCase() ?? 'category'} for milestones and one for todos, so your calendar app shows or hides each one. Each {model.colorGroup?.name.toLowerCase() ?? 'category'} keeps its hue, dark for milestones and light for todos. Event titles start with {CALENDAR_MARK.milestones} for a milestone, {CALENDAR_MARK.done} for a done milestone or {CALENDAR_MARK.todos} for a todo, then the {model.colorGroup?.name.toLowerCase() ?? 'category'}'s icon and the project name. Set each icon on the Tags page. The links work without signing in, so keep them private. A new link replaces all of them.
         </p>
         {me.calendarUrl ? (
           <>
@@ -158,7 +157,7 @@ const FEED_APP_KEY = 'organizer.feedApp';
 
 const FEED_HINT: Record<FeedApp, string> = {
   google:
-    'Google Calendar keeps the name of each calendar but picks its own color. After adding one, open its options in the left column, press + under the colors and paste the hex code shown here. Google refreshes subscribed calendars a few times a day.',
+    'Google Calendar keeps the name of each calendar but picks its own color. After adding one, open its options in the left column, press + under the colors and paste the hex code shown next to it here. Google refreshes subscribed calendars a few times a day.',
   apple: 'Calendar opens a subscription dialog for each link. Set Auto-refresh to Every hour. Calendar can take the color from the feed, and the hex code shown here sets it by hand.',
   copy: 'In Outlook, choose Add calendar, then Subscribe from web, and paste the link. Give it the hex code shown here as its color.',
 };
@@ -211,38 +210,28 @@ function CalendarFeeds({ model, base }: { model: Model; base: string }) {
         {FEED_HINT[app]}
       </p>
       <div className="feeds">
-        {rows.map((r) => {
-          const hex = (PALETTE_HEX[r.color] ?? PALETTE_HEX.neutral).toUpperCase();
-          return (
-            <div className="feed-row" key={r.key}>
-              <div className="feed-name">
-                <span className="swatch" style={{ background: colorVar(r.color) }} />
-                <span>
-                  {r.emoji && <span aria-hidden>{r.emoji} </span>}
-                  {r.name}
-                </span>
-                <button
-                  className="feed-hex nums"
-                  title={`Copy ${hex}`}
-                  onClick={() => navigator.clipboard.writeText(hex).then(() => toast(`Copied ${hex}`))}
-                >
-                  {hex}
-                </button>
-              </div>
-              {(['milestones', 'todos'] as const).map((kind) => (
-                <FeedLink key={kind} app={app} kind={kind} name={`${r.name} · ${KIND_LABEL[kind]}`} url={calendarFeedUrl(base, { kind, category: r.key })} />
-              ))}
+        {[...rows, { key: undefined, name: 'All projects', color: 'neutral', emoji: '' }].map((r) => (
+          <div className="feed-row" key={r.key ?? 'all'}>
+            <div className="feed-name">
+              <span>
+                {r.emoji && <span aria-hidden>{r.emoji} </span>}
+                {r.name}
+              </span>
             </div>
-          );
-        })}
-        <div className="feed-row">
-          <div className="feed-name">
-            <span>All projects</span>
+            {(['milestones', 'todos'] as const).map((kind) => {
+              const hex = calendarColor(r.color, kind);
+              return (
+                <div className="feed-cell" key={kind}>
+                  <FeedLink app={app} kind={kind} name={`${r.name} · ${KIND_LABEL[kind]}`} url={calendarFeedUrl(base, { kind, category: r.key })} />
+                  <button className="feed-hex nums" title={`Copy ${hex}`} onClick={() => navigator.clipboard.writeText(hex).then(() => toast(`Copied ${hex}`))}>
+                    <span className="swatch" style={{ background: hex }} />
+                    {hex}
+                  </button>
+                </div>
+              );
+            })}
           </div>
-          {(['milestones', 'todos'] as const).map((kind) => (
-            <FeedLink key={kind} app={app} kind={kind} name={`All projects · ${KIND_LABEL[kind]}`} url={calendarFeedUrl(base, { kind })} />
-          ))}
-        </div>
+        ))}
       </div>
       <div className="row">
         <span className="small secondary">Or one calendar with everything</span>

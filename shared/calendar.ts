@@ -1,5 +1,6 @@
 // Calendar feed options shared by the Worker feed and the Settings card.
-import type { TagIcon } from './types';
+import { CALENDAR_HEX } from './palette';
+import { hueOf, type TagIcon } from './types';
 
 export const CALENDAR_KINDS = ['milestones', 'todos'] as const;
 export type CalendarKind = (typeof CALENDAR_KINDS)[number];
@@ -67,6 +68,15 @@ export const TAG_EMOJI: Record<TagIcon, string> = {
 
 /** Emoji of a tag icon, or an empty string when the tag has none. */
 export const tagEmoji = (icon: string | null | undefined): string => (icon && TAG_EMOJI[icon as TagIcon]) || '';
+
+/**
+ * Color of one calendar, as uppercase hex. The hue comes from the category's color key and the
+ * lightness from the kind (dark for milestones, light for todos). No category, or a neutral one, is gray.
+ */
+export function calendarColor(colorKey: string | null | undefined, kind: CalendarKind = 'milestones'): string {
+  const hue = colorKey ? hueOf(colorKey) : null;
+  return (CALENDAR_HEX[hue ?? 'neutral'] ?? CALENDAR_HEX.neutral)[kind].toUpperCase();
+}
 
 /** Feed URL for one kind and one category. `category` is a tag id or NO_CATEGORY; leave either out to keep everything. */
 export function calendarFeedUrl(base: string, opts: { kind?: CalendarKind; category?: string } = {}): string {

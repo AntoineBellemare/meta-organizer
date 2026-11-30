@@ -1306,3 +1306,19 @@ button.chip[aria-pressed='false'] {
   background: var(--surface-2);
   color: var(--text);
 }
+.feed-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.feed-hex {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 560px) {
+  .feed-cell {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

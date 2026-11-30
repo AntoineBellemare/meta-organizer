@@ -48,3 +48,19 @@ export const PALETTE_HEX: Record<string, string> = {
   'magenta-4': '#e586de',
   neutral: '#a3a29b',
 };
+
+/** Calendar color per hue and kind: the darkest step for milestones, the lightest for todos. */
+export const CALENDAR_HEX: Record<string, { milestones: string; todos: string }> = {
+  red: { milestones: '#a12751', todos: '#ff7ea0' },
+  coral: { milestones: '#a42e0c', todos: '#ff8769' },
+  orange: { milestones: '#894d00', todos: '#f49329' },
+  yellow: { milestones: '#735a00', todos: '#d4a800' },
+  lime: { milestones: '#586500', todos: '#a6bb2d' },
+  green: { milestones: '#00721b', todos: '#65c86b' },
+  teal: { milestones: '#006d5f', todos: '#00c9b1' },
+  cyan: { milestones: '#00697b', todos: '#00c2e2' },
+  blue: { milestones: '#005bb4', todos: '#73b1ff' },
+  violet: { milestones: '#6047b0', todos: '#ad9eff' },
+  magenta: { milestones: '#8c3287', todos: '#e586de' },
+  neutral: { milestones: '#5d5d5d', todos: '#aeaeae' },
+};

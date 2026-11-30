@@ -1,6 +1,5 @@
 import type { Context } from 'hono';
-import { CALENDAR_KINDS, CALENDAR_MARK, NO_CATEGORY, tagEmoji, type CalendarKind } from '../shared/calendar';
-import { PALETTE_HEX } from '../shared/palette';
+import { CALENDAR_KINDS, CALENDAR_MARK, calendarColor, NO_CATEGORY, tagEmoji, type CalendarKind } from '../shared/calendar';
 import { addDays } from './db';
 import type { AppEnv } from './env';
 
@@ -81,7 +80,8 @@ export async function calendarFeed(c: Context<AppEnv>) {
   const kindLabel = kind === 'milestones' ? 'Milestones' : kind === 'todos' ? 'Todos' : null;
   const scopeLabel = only === undefined ? (kindLabel ? 'All projects' : null) : only ? only.name : 'No category';
   const calName = [scopeLabel, kindLabel].filter(Boolean).join(' · ') || `Organizer (${user.name})`;
-  const calColor = only === undefined ? null : PALETTE_HEX[only?.color ?? 'neutral'] ?? PALETTE_HEX.neutral;
+  // Hue from the category, lightness from the kind. All projects of one kind are gray at that kind's lightness.
+  const calColor = only === undefined && !kind ? null : calendarColor(only?.color, kind);
 
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const lines = [
@@ -94,7 +94,7 @@ export async function calendarFeed(c: Context<AppEnv>) {
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
   ];
-  if (calColor) lines.push(`X-APPLE-CALENDAR-COLOR:${calColor.toUpperCase()}`);
+  if (calColor) lines.push(`X-APPLE-CALENDAR-COLOR:${calColor}`);
 
   const event = (uid: string, date: string, mark: string, item: Record<string, string | null>, label: string) => {
     const project = item.project_title ?? '';
