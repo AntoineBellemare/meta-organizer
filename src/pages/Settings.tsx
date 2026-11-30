@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Copy, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { CALENDAR_MARK, calendarFeedUrl, NO_CATEGORY, type CalendarKind } from '../../shared/calendar';
+import { PALETTE_HEX } from '../../shared/palette';
 import { CommitInput, Segmented } from '../components/ui';
 import { api, getDevUser, setDevUser, useAct } from '../lib/api';
-import type { Model } from '../lib/model';
+import { colorVar, projectTagsIn, type Model } from '../lib/model';
 import { applyTheme, getTheme, type ThemeChoice } from '../lib/theme';
 import { toast } from '../lib/toast';
 
@@ -86,19 +88,11 @@ export function Settings({ model }: { model: Model }) {
       <section className="card stack" style={{ gap: 12 }}>
         <h2>Calendar feed</h2>
         <p className="small secondary" style={{ margin: 0 }}>
-          Subscribe from Google Calendar or Apple Calendar to see milestones and due dates there. The link works without signing in, so keep it private. Rotating it breaks the old one.
+          Each line below is its own calendar, one per {model.colorGroup?.name.toLowerCase() ?? 'category'} for milestones and one for todos, so your calendar app shows or hides each one and colors it like the {model.colorGroup?.name.toLowerCase() ?? 'category'}. Event titles start with the project name, with {CALENDAR_MARK.milestones} for a milestone, {CALENDAR_MARK.done} for a done milestone and {CALENDAR_MARK.todos} for a todo. The links work without signing in, so keep them private. A new link replaces all of them.
         </p>
         {me.calendarUrl ? (
           <>
-            <div className="row" style={{ flexWrap: 'nowrap' }}>
-              <input className="input" style={{ flex: 1 }} readOnly value={me.calendarUrl} aria-label="Calendar feed URL" onFocus={(e) => e.target.select()} />
-              <button
-                className="btn"
-                onClick={() => navigator.clipboard.writeText(me.calendarUrl!).then(() => toast('Calendar link copied'))}
-              >
-                <Copy size={14} /> Copy
-              </button>
-            </div>
+            <CalendarFeeds model={model} base={me.calendarUrl} />
             <div className="row">
               <button className="btn" onClick={() => act(() => api.rotateCalendar())}>
                 <RefreshCw size={14} /> New link
@@ -156,5 +150,119 @@ export function Settings({ model }: { model: Model }) {
         </section>
       )}
     </div>
+  );
+}
+
+type FeedApp = 'google' | 'apple' | 'copy';
+const FEED_APP_KEY = 'organizer.feedApp';
+
+const FEED_HINT: Record<FeedApp, string> = {
+  google:
+    'Google Calendar keeps the name of each calendar but picks its own color. After adding one, open its options in the left column, press + under the colors and paste the hex code shown here. Google refreshes subscribed calendars a few times a day.',
+  apple: 'Calendar opens a subscription dialog for each link. Set Auto-refresh to Every hour. Calendar can take the color from the feed, and the hex code shown here sets it by hand.',
+  copy: 'In Outlook, choose Add calendar, then Subscribe from web, and paste the link. Give it the hex code shown here as its color.',
+};
+
+const KIND_LABEL: Record<CalendarKind, string> = { milestones: 'Milestones', todos: 'Todos' };
+
+/** One subscribe link per category and kind, since calendar apps color and toggle whole calendars. */
+function CalendarFeeds({ model, base }: { model: Model; base: string }) {
+  const [app, setApp] = useState<FeedApp>(() => {
+    try {
+      const saved = localStorage.getItem(FEED_APP_KEY);
+      return saved === 'apple' || saved === 'copy' ? saved : 'google';
+    } catch {
+      return 'google';
+    }
+  });
+  const choose = (next: FeedApp) => {
+    setApp(next);
+    try {
+      localStorage.setItem(FEED_APP_KEY, next);
+    } catch {
+      // The choice only lasts for this visit.
+    }
+  };
+
+  const group = model.colorGroup;
+  const open = model.data.projects.filter((p) => p.status !== 'archived');
+  const uncategorized = group ? open.some((p) => projectTagsIn(model, p, group.id).length === 0) : false;
+  const rows = [
+    ...(group?.tags ?? []).map((t) => ({ key: t.id, name: t.name, color: t.color as string })),
+    ...(uncategorized ? [{ key: NO_CATEGORY, name: `No ${group!.name.toLowerCase()}`, color: 'neutral' }] : []),
+  ];
+
+  return (
+    <>
+      <div className="row">
+        <span className="small secondary">Add to</span>
+        <Segmented
+          label="Calendar app"
+          value={app}
+          onChange={choose}
+          options={[
+            { value: 'google', label: 'Google' },
+            { value: 'apple', label: 'Apple' },
+            { value: 'copy', label: 'Copy link' },
+          ]}
+        />
+      </div>
+      <p className="small secondary" style={{ margin: 0 }}>
+        {FEED_HINT[app]}
+      </p>
+      <div className="feeds">
+        {rows.map((r) => {
+          const hex = (PALETTE_HEX[r.color] ?? PALETTE_HEX.neutral).toUpperCase();
+          return (
+            <div className="feed-row" key={r.key}>
+              <div className="feed-name">
+                <span className="swatch" style={{ background: colorVar(r.color) }} />
+                <span>{r.name}</span>
+                <button
+                  className="feed-hex nums"
+                  title={`Copy ${hex}`}
+                  onClick={() => navigator.clipboard.writeText(hex).then(() => toast(`Copied ${hex}`))}
+                >
+                  {hex}
+                </button>
+              </div>
+              {(['milestones', 'todos'] as const).map((kind) => (
+                <FeedLink key={kind} app={app} kind={kind} name={`${r.name} · ${KIND_LABEL[kind]}`} url={calendarFeedUrl(base, { kind, category: r.key })} />
+              ))}
+            </div>
+          );
+        })}
+        <div className="feed-row">
+          <div className="feed-name">
+            <span>All projects</span>
+          </div>
+          {(['milestones', 'todos'] as const).map((kind) => (
+            <FeedLink key={kind} app={app} kind={kind} name={`All projects · ${KIND_LABEL[kind]}`} url={calendarFeedUrl(base, { kind })} />
+          ))}
+        </div>
+      </div>
+      <div className="row">
+        <span className="small secondary">Or one calendar with everything</span>
+        <FeedLink app={app} name="Everything" url={base} />
+      </div>
+    </>
+  );
+}
+
+function FeedLink({ app, kind, name, url }: { app: FeedApp; kind?: CalendarKind; name: string; url: string }) {
+  const label = kind ? `${CALENDAR_MARK[kind]} ${KIND_LABEL[kind]}` : 'Everything';
+  const webcal = url.replace(/^https?:\/\//, 'webcal://');
+  if (app === 'copy') {
+    return (
+      <button className="btn" aria-label={`Copy the ${name} link`} onClick={() => navigator.clipboard.writeText(url).then(() => toast(`Copied the ${name} link`))}>
+        <Copy size={14} /> {label}
+      </button>
+    );
+  }
+  const href = app === 'google' ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}` : webcal;
+  return (
+    <a className="btn" href={href} target={app === 'google' ? '_blank' : undefined} rel="noreferrer" aria-label={`Add ${name} to ${app === 'google' ? 'Google' : 'Apple'} Calendar`}>
+      {label}
+    </a>
   );
 }

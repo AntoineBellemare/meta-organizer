@@ -1274,3 +1274,35 @@ button.chip[aria-pressed='false'] {
 .chart .hover .col {
   opacity: 0.85;
 }
+
+/* ------------------------------------------------------------------ calendar feeds (Settings) */
+
+.feeds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px 8px;
+  align-items: center;
+}
+.feed-row {
+  display: contents;
+}
+.feed-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.feed-hex {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.feed-hex:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}

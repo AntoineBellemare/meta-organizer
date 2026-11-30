@@ -128,13 +128,15 @@ It needs one repository secret.
 
 - A reminder fires at an exact time and emails only the person who set it. The bell on a todo, milestone or project offers presets (morning of, day before, week before) and a custom time.
 - The daily digest goes out at each person's chosen hour in their time zone. It lists late items and the next seven days (todos assigned to them or unassigned, plus milestones) and skips days with nothing due.
-- Settings > Calendar feed creates a private `.ics` link for Google Calendar or Apple Calendar. It carries milestones and open dated todos as all-day events. Rotating the link breaks the old one.
+- Settings > Calendar feed creates a private `.ics` link for Google, Apple or Outlook Calendar. It carries milestones and open dated todos as all-day events. Rotating the link breaks the old one.
+- Calendar apps show, hide and color whole calendars, so the feed splits into one calendar per tag of the color group and kind. `?kind=milestones` or `?kind=todos` keeps one kind, and `?category=<tag id>` keeps the projects whose color comes from that tag (`?category=none` keeps projects without one). The Settings card lists every combination with an add button for Google or Apple, or a copy button, and the hex code of each color. The feed carries the color as `X-APPLE-CALENDAR-COLOR`, which Apple Calendar can take on subscription. Google and Outlook need the hex code entered by hand once per calendar.
+- Event titles start with the project name, as in `◆ Sea Project · Opening`, with ◆ for a milestone, ✓ for a done milestone and ○ for a todo.
 
 ## Project layout
 
 ```
 .github/       deploy workflow
-shared/        types and request schemas used by both sides
+shared/        types, request schemas, calendar feed options and palette hexes used by both sides
 worker/        Hono API, auth, cron, mail, calendar feed
 migrations/    D1 schema and default tags
 seed/          dev users, the portfolio, and dated sample projects
