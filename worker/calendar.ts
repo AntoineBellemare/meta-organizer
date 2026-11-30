@@ -99,7 +99,9 @@ export async function calendarFeed(c: Context<AppEnv>) {
   const event = (uid: string, date: string, mark: string, item: Record<string, string | null>, label: string) => {
     const project = item.project_title ?? '';
     const category = categoryOf.get(item.project_id!);
-    const about = `${label} of ${project}${category ? ` (${category.name})` : ''}`;
+    const link = `${c.env.APP_URL}/projects/${item.project_id}`;
+    // Google hides the URL property, so the description carries the link that opens the project for editing.
+    const about = `${label} of ${project}${category ? ` (${category.name})` : ''}\n${link}`;
     lines.push(
       'BEGIN:VEVENT',
       `UID:${uid}@meta-organizer`,
@@ -110,7 +112,7 @@ export async function calendarFeed(c: Context<AppEnv>) {
       `SUMMARY:${escapeText(`${mark}${tagEmoji(category?.icon)} ${project} · ${item.title}`)}`,
       `DESCRIPTION:${escapeText(item.notes ? `${about}\n\n${item.notes}` : about)}`,
       `CATEGORIES:${[category?.name ?? 'No category', label].map(escapeText).join(',')}`,
-      `URL:${c.env.APP_URL}/projects/${item.project_id}`,
+      `URL:${link}`,
       'TRANSP:TRANSPARENT',
       'END:VEVENT',
     );
