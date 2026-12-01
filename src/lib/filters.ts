@@ -7,16 +7,17 @@ export interface Filters {
   status: 'open' | 'all' | ProjectStatus;
   scope: 'all' | 'mine' | 'shared';
   tagIds: string[];
-  range: '6m' | '12m' | '24m' | 'all';
 }
 
 const KEY = 'organizer.filters';
-const DEFAULTS: Filters = { q: '', status: 'open', scope: 'all', tagIds: [], range: '12m' };
+const DEFAULTS: Filters = { q: '', status: 'open', scope: 'all', tagIds: [] };
 
 function load(): Filters {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Filters>) } : DEFAULTS;
+    if (!raw) return DEFAULTS;
+    const { q, status, scope, tagIds } = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Filters>) };
+    return { q, status, scope, tagIds };
   } catch {
     return DEFAULTS;
   }
@@ -36,7 +37,7 @@ export function setFilters(patch: Partial<Filters>) {
 }
 
 export function resetFilters() {
-  setFilters({ ...DEFAULTS, range: current.range });
+  setFilters(DEFAULTS);
 }
 
 export function isFiltered(f: Filters) {

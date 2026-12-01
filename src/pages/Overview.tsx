@@ -44,7 +44,7 @@ export function Overview({ model }: { model: Model }) {
         </Link>
       </div>
 
-      <FilterBar model={model} showRange />
+      <FilterBar model={model} />
 
       <div className="stats">
         <div className="card stat">
@@ -68,7 +68,7 @@ export function Overview({ model }: { model: Model }) {
         </div>
       </div>
 
-      <PortfolioTimeline model={model} projects={projects} range={filters.range} />
+      <PortfolioTimeline model={model} projects={projects} />
 
       <div className="grid-2">
         <WorkloadChart model={model} projects={projects} />

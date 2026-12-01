@@ -847,157 +847,511 @@ button.chip[aria-pressed='false'] {
 }
 
 /* ------------------------------------------------------------------ timeline */
+/* Each row's line sits at --line-y. Flags rise above it, marks sit on it. */
 
-.tl {
+.pt-card {
+  --line-y: 31px;
+}
+.pt-controls {
+  gap: 8px;
+}
+.pt-legend {
+  align-items: center;
+  margin-bottom: 12px;
+}
+.pt-legend > span {
+  gap: 6px;
+}
+.pt-legend-gap {
+  width: 4px;
+}
+.pt {
   position: relative;
   font-size: 12px;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
-.tl-axis {
+.pt:focus-visible {
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px var(--focus);
+}
+.pt-axis {
   position: relative;
-  height: 22px;
+  height: 40px;
   margin-left: var(--label-w);
   border-bottom: 1px solid var(--axis);
 }
-.tl-axis span {
+.pt-axis span {
   position: absolute;
-  top: 2px;
-  transform: translateX(4px);
-  color: var(--muted);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.tl-body {
+.pt-axis-coarse span {
+  top: 2px;
+  padding-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.pt-axis-fine span {
+  top: 21px;
+  padding-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pt-axis .pt-today-chip {
+  bottom: -9px;
+  z-index: 3;
+  padding: 0 7px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 17px;
+  overflow: visible;
+}
+.pt-body {
   position: relative;
-  padding-bottom: 24px;
+  padding: 8px 0 6px;
+  cursor: grab;
+  touch-action: pan-y;
 }
-.tl-overlay {
+.pt-body:active {
+  cursor: grabbing;
+}
+.pt-overlay {
+  position: absolute;
+  inset: 0 0 0 var(--label-w);
+  overflow: hidden;
+  pointer-events: none;
+}
+.pt-past {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: var(--label-w);
-  right: 0;
-  pointer-events: none;
+  left: 0;
+  background: color-mix(in oklab, var(--text) 3.5%, transparent);
 }
-.tl-grid {
+.pt-grid {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 1px;
   background: var(--grid);
+  opacity: 0.6;
 }
-.tl-today {
+.pt-grid.coarse {
+  background: var(--axis);
+  opacity: 1;
+}
+.pt-today {
   position: absolute;
-  top: -22px;
+  top: 0;
   bottom: 0;
-  width: 1px;
-  background: var(--text);
-  opacity: 0.55;
+  width: 1.5px;
+  margin-left: -0.75px;
+  background: var(--accent);
+  opacity: 0.8;
 }
-.tl-today span {
-  position: absolute;
-  bottom: 3px;
-  left: 4px;
-  font-size: 11px;
-  color: var(--text);
-  background: var(--surface);
-  padding: 0 3px;
-  border-radius: 3px;
-}
-.tl-lane {
-  padding: 10px 0 2px;
-  font-weight: 600;
-  color: var(--text-2);
+.pt-lane {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
-  position: relative;
+  gap: 8px;
+  height: 38px;
+  padding: 8px 0 0 2px;
+  font-weight: 600;
+  color: var(--text-2);
 }
-.tl-row {
+.pt-lane-count {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.pt-row {
+  position: relative;
   display: grid;
   grid-template-columns: var(--label-w) minmax(0, 1fr);
-  align-items: center;
-  height: 38px;
+  height: 48px;
+  border-radius: var(--radius-sm);
 }
-.tl-label {
-  padding-right: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.pt-row:hover {
+  background: color-mix(in oklab, var(--text) 4.5%, transparent);
+}
+.pt-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px 0 6px;
   color: var(--text);
   text-decoration: none;
+  cursor: pointer;
 }
-.tl-label:hover {
+.pt-swatch {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.pt-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.pt-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pt-label:hover .pt-title {
   text-decoration: underline;
 }
-.tl-track {
+.pt-sub {
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pt-sub svg {
+  margin-right: 3px;
+  vertical-align: -1.5px;
+}
+.pt-status {
+  flex: none;
+  color: var(--muted);
+}
+.pt-track {
   position: relative;
   height: 100%;
+  overflow: hidden;
 }
-.tl-bar {
+/* Line heights. A project with several tags in the color-by group stacks one stripe per tag. */
+.pt-track {
+  --ph: 8px;
+  --eh: 3px;
+}
+.pt-track.multi {
+  --ph: calc(4px * var(--n));
+  --eh: calc(2px * var(--n));
+}
+.pt-elapsed,
+.pt-tail {
   position: absolute;
-  top: 12px;
-  height: 14px;
+  top: calc(var(--line-y) - 1.5px);
+  height: 3px;
+  border-radius: 2px;
+}
+.pt-elapsed {
+  top: calc(var(--line-y) - var(--eh) / 2);
+  height: var(--eh);
+  background: var(--bands-soft, color-mix(in oklab, var(--c) 50%, var(--surface)));
+}
+.pt-tail {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--c) 50%, var(--surface)), transparent);
+}
+.pt-planned {
+  position: absolute;
+  top: calc(var(--line-y) - var(--ph) / 2);
+  height: var(--ph);
   border-radius: 4px;
-  cursor: pointer;
-  transition: filter 0.12s;
+  background: var(--bands, var(--c));
 }
-.tl-bar:hover {
-  filter: brightness(1.08) saturate(1.1);
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--text-2);
+/* Paused: the surface shows through diagonal gaps, over one color or several. */
+.st-paused .pt-planned,
+.pt-key.paused {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in oklab, var(--surface) 62%, transparent) 3px 7px),
+    var(--bands, var(--c));
 }
-.tl-bar.clip-start {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+.st-paused .pt-elapsed {
+  opacity: 0.6;
 }
-.tl-bar.clip-end {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+.st-idea .pt-planned {
+  background: color-mix(in oklab, var(--c) 18%, var(--surface));
+  box-shadow: inset 0 0 0 1.5px var(--c);
 }
-.tl-ms {
+.st-done .pt-track,
+.st-archived .pt-track {
+  opacity: 0.5;
+}
+.pt-cap {
   position: absolute;
-  top: 2px;
-  width: 34px;
-  height: 34px;
-  margin-left: -17px;
+  pointer-events: none;
+}
+.pt-cap.start {
+  top: calc(var(--line-y) - 3.5px);
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--c) 65%, var(--surface));
+}
+.pt-cap.end {
+  top: calc(var(--line-y) - 8px);
+  width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.pt-hit {
+  position: absolute;
+  top: calc(var(--line-y) - 8px);
+  height: 16px;
   padding: 0;
   border: 0;
+  border-radius: 8px;
   background: transparent;
   cursor: pointer;
 }
-.tl-ms::after {
-  content: '';
+.pt-hit:hover,
+.pt-hit:focus-visible {
+  outline: none;
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+}
+.pt-item {
   position: absolute;
-  left: 11.5px;
-  top: 11.5px;
-  width: 11px;
-  height: 11px;
-  transform: rotate(45deg);
-  border-radius: 1.5px;
+  top: var(--line-y);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.pt-item.todo {
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+}
+.pt-item:hover .mk-ms,
+.pt-item:focus-visible .mk-ms {
+  transform: scale(1.18);
+}
+.pt-item:hover .mk-td,
+.pt-item:focus-visible .mk-td {
+  transform: scale(1.3);
+}
+.pt-item:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.pt-count {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
   background: var(--text);
-  box-shadow: 0 0 0 2px var(--surface);
+  color: var(--surface);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
 }
-.tl-ms.done::after {
-  background: var(--muted);
-}
-/* A milestone that delivers an output shows that output's badge instead of the diamond. */
-.tl-ms.has-badge::after {
-  display: none;
-}
-.tl-ms .tag-badge {
+/* A flag: a stem rising from the mark, with the item's title beside its top. */
+.pt-flag {
   position: absolute;
-  left: 1px;
-  top: 1px;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px var(--surface);
+  top: 4px;
+  height: calc(var(--line-y) - 10px - 4px);
+  padding-left: 5px;
+  border-left: 1.5px solid color-mix(in oklab, var(--c) 80%, transparent);
+  pointer-events: none;
 }
-.tl-ms .tag-badge svg {
+.pt-flag.todo {
+  height: calc(var(--line-y) - 4px - 4px);
+  border-left-color: var(--axis);
+}
+.pt-flag span {
+  display: block;
+  margin-top: -2px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--text-2);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pt-flag.todo span,
+.pt-flag.done span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.pt-tip-item + .pt-tip-item {
+  margin-top: 6px;
+}
+.pt-tip-project {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.pt-key {
+  display: inline-block;
   width: 22px;
-  height: 22px;
+  height: 7px;
+  border-radius: 4px;
 }
-.tl-ms.done .tag-badge {
-  background: var(--muted);
+.pt-key.planned {
+  background: var(--c);
 }
+.pt-mini-row {
+  display: grid;
+  grid-template-columns: var(--label-w) minmax(0, 1fr);
+  align-items: center;
+  margin-top: 8px;
+}
+.pt-mini-label {
+  padding-left: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.pt-mini-label span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pt-edge {
+  position: absolute;
+  top: calc(var(--line-y) - 10px);
+  z-index: 2;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pt-edge:hover {
+  color: var(--text);
+  border-color: var(--text-2);
+}
+.pt-edge.left {
+  left: 4px;
+}
+.pt-edge.right {
+  right: 4px;
+}
+.pt-mini {
+  position: relative;
+  height: 34px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  cursor: pointer;
+  touch-action: none;
+}
+.pt-mini svg {
+  display: block;
+}
+.pt-mini-line {
+  stroke: color-mix(in oklab, var(--c) 70%, var(--surface-2));
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.pt-mini-ms {
+  fill: var(--c);
+}
+.pt-mini-today {
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.pt-mini-shade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--page) 55%, transparent);
+  pointer-events: none;
+}
+.pt-mini-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 1.5px solid var(--text-2);
+  border-radius: var(--radius-sm);
+  cursor: grab;
+}
+
+/* ------------------------------------------------------------------ milestone and todo marks */
+
+.mk-ms {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2.5px var(--c), 0 0 0 2px var(--surface);
+  color: var(--text);
+  transition: transform 0.12s;
+}
+.mk-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.mk-ms.done {
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: var(--on-c);
+}
+.mk-ms.late {
+  box-shadow: inset 0 0 0 2.5px var(--critical), 0 0 0 2px var(--surface);
+  color: var(--critical);
+}
+.mk-late {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.mk-td {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 2px var(--surface);
+  transition: transform 0.12s;
+}
+.mk-td.done {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--muted), 0 0 0 2px var(--surface);
+}
+.mk-td.late {
+  background: var(--critical);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-ms,
+  .mk-td {
+    transition: none;
+  }
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -1137,8 +1491,11 @@ button.chip[aria-pressed='false'] {
   height: 2px;
   border-radius: 1px;
 }
-.ms-strip .tl-ms {
-  top: 3px;
+.ms-strip-mark {
+  position: absolute;
+  top: 21px;
+  display: grid;
+  transform: translate(-50%, -50%);
 }
 .ms-strip .edge {
   position: absolute;
@@ -1167,18 +1524,18 @@ button.chip[aria-pressed='false'] {
 .chip:has(> .tag-badge:first-child) {
   padding-left: 2px;
 }
-.tl-lane .tag-badge {
+.pt-lane .tag-badge {
   width: 28px;
   height: 28px;
   border-radius: 7px;
 }
-.tl-lane .tag-badge svg {
+.pt-lane .tag-badge svg {
   width: 19px;
   height: 19px;
 }
 /* Round outlined badges mark themes, square solid ones mark deliverables. */
 .tag-badge.round,
-.tl-lane .tag-badge.round {
+.pt-lane .tag-badge.round {
   border-radius: 50%;
   background: transparent;
   color: var(--text);
@@ -1188,7 +1545,7 @@ button.chip[aria-pressed='false'] {
   width: 12px;
   height: 12px;
 }
-.tl-lane .tag-badge.round svg {
+.pt-lane .tag-badge.round svg {
   width: 16px;
   height: 16px;
 }
@@ -1353,5 +1710,121 @@ button.chip[aria-pressed='false'] {
   }
   .history-row .when {
     width: auto;
+  }
+}
+.legend .mk-ms {
+  width: 16px;
+  height: 16px;
+}
+.tooltip .key-ring {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border: 2px solid var(--text-2);
+  border-radius: 50%;
+  vertical-align: -1px;
+}
+/* Phones: the name and the next item sit on one line above the project's line. */
+.pt.compact .pt-row {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 44px;
+  height: auto;
+}
+.pt.compact .pt-label {
+  padding: 6px 4px 0;
+}
+.pt.compact .pt-name {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
+}
+.pt.compact .pt-title {
+  flex: none;
+  max-width: 60%;
+}
+.pt.compact .pt-track {
+  --line-y: 28px;
+}
+.pt.compact .pt-mini-label {
+  display: none;
+}
+
+/* Color-by chips: each tag's badge, name and project count. Picking chips brings their projects forward. */
+.pt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.pt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pt-chip:hover {
+  border-color: var(--text-2);
+  color: var(--text);
+}
+.pt-chip[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: 500;
+}
+.pt-chip.clear {
+  padding-left: 8px;
+}
+.pt-chip .pt-swatch {
+  margin: 0 4px;
+}
+.pt-chip-count {
+  font-size: 11px;
+  color: var(--muted);
+}
+.mk-tag {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--on-c);
+}
+.pt-badges {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.pt-badges .mk-tag {
+  width: 16px;
+  height: 16px;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+.pt-badges .mk-tag svg {
+  width: 9px;
+  height: 9px;
+}
+.pt-badges .mk-tag + .mk-tag {
+  margin-left: -4px;
+}
+.pt-row {
+  transition: opacity 0.15s;
+}
+.pt-row.dim {
+  opacity: 0.28;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-row {
+    transition: none;
   }
 }

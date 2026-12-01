@@ -5,25 +5,12 @@ import { STATUS_LABEL, type Model } from '../lib/model';
 import { Popover, Segmented, TagMark } from './ui';
 
 /** One row of filters that scopes everything below it. */
-export function FilterBar({ model, showRange = false }: { model: Model; showRange?: boolean }) {
+export function FilterBar({ model }: { model: Model }) {
   const f = useFilters();
   const selected = new Set(f.tagIds);
 
   return (
     <div className="filters">
-      {showRange && (
-        <select
-          className="select"
-          aria-label="Time range"
-          value={f.range}
-          onChange={(e) => setFilters({ range: e.target.value as Filters['range'] })}
-        >
-          <option value="6m">6 months</option>
-          <option value="12m">12 months</option>
-          <option value="24m">24 months</option>
-          <option value="all">All dates</option>
-        </select>
-      )}
       <label className="row" style={{ position: 'relative', gap: 0 }}>
         <Search size={14} className="muted" style={{ position: 'absolute', left: 9 }} aria-hidden />
         <input

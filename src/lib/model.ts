@@ -71,6 +71,25 @@ export function projectColor(model: Model, project: Project): ColorKey {
   return (group && projectTagsIn(model, project, group.id)[0]?.color) || 'neutral';
 }
 
+/**
+ * Colors for views that color projects by any tag group, such as the timeline. Nine slots in this
+ * order keep each neighbor apart for colorblind readers on the light and dark surfaces (worst
+ * adjacent separation 13.5 OKLab ×100, target 8). Green sits third so the default Subcategory
+ * order gives Nature green.
+ */
+const VIEW_PALETTE: ColorKey[] = ['coral-2', 'violet-2', 'green-3', 'magenta-3', 'lime-2', 'blue-3', 'yellow-2', 'teal-3', 'orange-2'];
+
+/**
+ * Each tag's color when a view colors by this group. A group whose tags all carry distinct hues
+ * keeps them. Otherwise its tags take the view palette in tag order, and tags past the ninth stay
+ * gray, since more hues than that stop being told apart.
+ */
+export function groupColors(model: Model, groupId: string | undefined): Map<string, ColorKey> {
+  const tags = (groupId && model.groupById.get(groupId)?.tags) || [];
+  const own = tags.length > 0 && tags.every((t) => t.color !== 'neutral') && new Set(tags.map((t) => t.color)).size === tags.length;
+  return new Map(tags.map((t, i) => [t.id, own ? t.color : (VIEW_PALETTE[i] ?? 'neutral')]));
+}
+
 /** The output a milestone delivers, when it names a tag from a square-badge group. */
 export function milestoneOutput(model: Model, milestone: Milestone): Tag | undefined {
   const tag = milestone.tagId ? model.tagById.get(milestone.tagId) : undefined;

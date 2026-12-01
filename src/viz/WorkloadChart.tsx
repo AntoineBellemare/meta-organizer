@@ -4,6 +4,7 @@ import { Segmented } from '../components/ui';
 import { useTooltip } from '../components/Tooltip';
 import { addDays, diffDays, fmtDate, startOfWeek, todayIso } from '../lib/dates';
 import type { Model } from '../lib/model';
+import { MilestoneMark } from './marks';
 import { useStoredState, useWidth } from './useWidth';
 
 const WEEKS = 12;
@@ -85,7 +86,8 @@ export function WorkloadChart({ model, projects }: { model: Model; projects: Pro
       <div>{b.late ? 'Past due' : `Week of ${b.label}`}</div>
       {b.milestones.slice(0, 4).map((m) => (
         <div key={m.id}>
-          ◆ {m.title} ({projectTitle(m.projectId)})
+          <span className="key-ring" />
+          {m.title} ({projectTitle(m.projectId)})
         </div>
       ))}
       {b.todos.slice(0, 6).map((t) => (
@@ -125,7 +127,7 @@ export function WorkloadChart({ model, projects }: { model: Model; projects: Pro
           Late
         </span>
         <span>
-          <span className="swatch" style={{ background: 'var(--text)', transform: 'rotate(45deg) scale(0.8)' }} />
+          <MilestoneMark state="open" color="neutral" />
           Milestones
         </span>
       </div>
@@ -166,7 +168,8 @@ export function WorkloadChart({ model, projects }: { model: Model; projects: Pro
                   )}
                   {b.milestones.length > 0 && (
                     <g transform={`translate(${cx}, ${TOP + PLOT_H + AXIS_H + 8})`}>
-                      <rect x={-4.5} y={-4.5} width={9} height={9} rx={1.5} transform="rotate(45)" fill="var(--text)" stroke="var(--surface)" strokeWidth={2} />
+                      <circle r={6} fill="var(--surface)" stroke="var(--text-2)" strokeWidth={2.25} />
+                      <circle r={2} fill="var(--text-2)" />
                       {b.milestones.length > 1 && (
                         <text x={9} y={4}>
                           {b.milestones.length}

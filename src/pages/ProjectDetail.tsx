@@ -7,8 +7,9 @@ import { ReminderButton } from '../components/ReminderButton';
 import { useTooltip } from '../components/Tooltip';
 import { Avatar, CommitDate, CommitInput, CommitTextarea, Empty, Meter, TagMark } from '../components/ui';
 import { api, useAct } from '../lib/api';
-import { dayNum, fmtDate, todayIso } from '../lib/dates';
+import { dayNum, fmtDate, relDue, todayIso } from '../lib/dates';
 import { colorVar, milestoneOutput, progress, projectColor, STATUS_LABEL, type Model } from '../lib/model';
+import { itemState, MilestoneMark } from '../viz/marks';
 
 const patchProject = (id: string, patch: Partial<Project>) => (d: Bootstrap): Bootstrap => ({
   ...d,
@@ -300,12 +301,14 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
   const [date, setDate] = useState('');
   const today = todayIso();
 
-  // Strip spans the project dates, widened to include every milestone and today.
-  const dates = [p.startDate, p.endDate, ...milestones.map((m) => m.date)].filter(Boolean) as string[];
+  // The strip spans the milestones, today and the end date. A start years back would squeeze
+  // every milestone into the strip's last pixels, so the start date stays out.
+  const dates = [today, p.endDate, ...milestones.map((m) => m.date)].filter(Boolean) as string[];
   const lo = dates.length ? dates.reduce((a, b) => (a < b ? a : b)) : null;
   const hi = dates.length ? dates.reduce((a, b) => (a > b ? a : b)) : null;
   const span = lo && hi ? Math.max(1, dayNum(hi) - dayNum(lo)) : 1;
-  const pct = (iso: string) => (lo ? ((dayNum(iso) - dayNum(lo)) / span) * 100 : 0);
+  // A small margin keeps the first and last marks off the edges.
+  const pct = (iso: string) => (lo ? 3 + ((dayNum(iso) - dayNum(lo)) / span) * 94 : 0);
 
   return (
     <section className="card">
@@ -318,20 +321,23 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
           {today > lo && <div className="elapsed" style={{ width: `${Math.min(100, pct(today))}%`, background: colorVar(projectColor(model, p)) }} />}
           {milestones.map((m) => {
             const output = milestoneOutput(model, m);
+            const state = itemState(m.date, Boolean(m.doneAt), today);
             return (
               <span
                 key={m.id}
-                className={`tl-ms ${m.doneAt ? 'done' : ''} ${output ? 'has-badge' : ''}`}
+                className="ms-strip-mark"
                 style={{ left: `${pct(m.date)}%` }}
                 {...bind(
                   <>
                     <strong>{m.title}</strong>
-                    <div>{fmtDate(m.date, true)}</div>
+                    <div>
+                      {fmtDate(m.date, true)} · {state === 'done' ? 'Reached' : relDue(m.date, today)}
+                    </div>
                     {output && <div>Delivers {output.name}</div>}
                   </>,
                 )}
               >
-                {output && <TagMark tag={output} model={model} />}
+                <MilestoneMark state={state} color={projectColor(model, p)} output={output} />
               </span>
             );
           })}
