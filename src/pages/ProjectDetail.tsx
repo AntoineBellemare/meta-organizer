@@ -2,13 +2,13 @@ import { ArrowLeft, ExternalLink, History as HistoryIcon, LogOut, Plus, Trash2, 
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PROJECT_STATUSES, type Bootstrap, type Project } from '../../shared/types';
-import { MilestoneRow, TodoRow } from '../components/Items';
+import { MilestoneRow, OutputSelect, TodoRow } from '../components/Items';
 import { ReminderButton } from '../components/ReminderButton';
 import { useTooltip } from '../components/Tooltip';
 import { Avatar, CommitDate, CommitInput, CommitTextarea, Empty, Meter, TagMark } from '../components/ui';
 import { api, useAct } from '../lib/api';
 import { dayNum, fmtDate, relDue, todayIso } from '../lib/dates';
-import { colorVar, milestoneOutput, progress, projectColor, STATUS_LABEL, type Model } from '../lib/model';
+import { colorVar, outputOf, progress, projectColor, STATUS_LABEL, type Model } from '../lib/model';
 import { itemState, MilestoneMark } from '../viz/marks';
 
 const patchProject = (id: string, patch: Partial<Project>) => (d: Bootstrap): Bootstrap => ({
@@ -299,6 +299,7 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
   const milestones = model.milestonesByProject.get(p.id) ?? [];
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
+  const [output, setOutput] = useState<string | null>(null);
   const today = todayIso();
 
   // The strip spans the milestones, today and the end date. A start years back would squeeze
@@ -320,7 +321,7 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
           <div className="line" />
           {today > lo && <div className="elapsed" style={{ width: `${Math.min(100, pct(today))}%`, background: colorVar(projectColor(model, p)) }} />}
           {milestones.map((m) => {
-            const output = milestoneOutput(model, m);
+            const output = outputOf(model, m);
             const state = itemState(m.date, Boolean(m.doneAt), today);
             return (
               <span
@@ -358,21 +359,26 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
       {canEdit && (
         <form
           className="row"
-          style={{ marginTop: 10, flexWrap: 'nowrap' }}
+          style={{ marginTop: 10 }}
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim() || !date) return;
-            act(() => api.createMilestone(p.id, { title: title.trim(), date })).then(() => {
+            act(() => api.createMilestone(p.id, { title: title.trim(), date, tagId: output })).then((created) => {
+              if (!created) return;
               setTitle('');
               setDate('');
+              setOutput(null);
             });
           }}
         >
-          <input className="input" style={{ flex: 1 }} placeholder="New milestone" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input type="date" className="input" aria-label="Milestone date" value={date} onChange={(e) => setDate(e.target.value)} />
-          <button className="btn" type="submit" disabled={!title.trim() || !date}>
-            <Plus size={14} /> Add
-          </button>
+          <input className="input" style={{ flex: '1 1 200px' }} placeholder="New milestone" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <span className="row create-extras">
+            <input type="date" className="input" aria-label="Milestone date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <OutputSelect model={model} projectId={p.id} value={output} onChange={setOutput} empty="No output" />
+            <button className="btn" type="submit" disabled={!title.trim() || !date}>
+              <Plus size={14} /> Add
+            </button>
+          </span>
         </form>
       )}
       {tooltip}
@@ -387,6 +393,7 @@ function Todos({ project: p, model, canEdit }: { project: Project; model: Model;
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
   const [assignee, setAssignee] = useState(model.data.me.id);
+  const [output, setOutput] = useState<string | null>(null);
   const open = todos.filter((t) => t.status !== 'done');
   const done = todos.filter((t) => t.status === 'done');
   const shared = p.members.length > 1;
@@ -405,33 +412,43 @@ function Todos({ project: p, model, canEdit }: { project: Project; model: Model;
       {canEdit && (
         <form
           className="row"
-          style={{ marginBottom: 8, flexWrap: 'nowrap' }}
+          style={{ marginBottom: 8 }}
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim()) return;
             act(() =>
-              api.createTodo(p.id, { title: title.trim(), dueDate: due || null, assigneeId: shared ? assignee || null : model.data.me.id }),
-            ).then(() => {
+              api.createTodo(p.id, {
+                title: title.trim(),
+                dueDate: due || null,
+                assigneeId: shared ? assignee || null : model.data.me.id,
+                tagId: output,
+              }),
+            ).then((created) => {
+              if (!created) return;
               setTitle('');
               setDue('');
+              setOutput(null);
             });
           }}
         >
-          <input className="input" style={{ flex: 1 }} placeholder="Add a todo" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <input type="date" className="input" aria-label="Due date" value={due} onChange={(e) => setDue(e.target.value)} />
-          {shared && (
-            <select className="select" aria-label="Assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
-              <option value="">Unassigned</option>
-              {p.members.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {model.userById.get(m.userId)?.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <button className="btn" type="submit" disabled={!title.trim()}>
-            <Plus size={14} /> Add
-          </button>
+          <input className="input" style={{ flex: '1 1 200px' }} placeholder="Add a todo" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <span className="row create-extras">
+            <input type="date" className="input" aria-label="Due date" value={due} onChange={(e) => setDue(e.target.value)} />
+            <OutputSelect model={model} projectId={p.id} value={output} onChange={setOutput} empty="No output" />
+            {shared && (
+              <select className="select" aria-label="Assignee" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
+                <option value="">Unassigned</option>
+                {p.members.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {model.userById.get(m.userId)?.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button className="btn" type="submit" disabled={!title.trim()}>
+              <Plus size={14} /> Add
+            </button>
+          </span>
         </form>
       )}
       <div className="list">

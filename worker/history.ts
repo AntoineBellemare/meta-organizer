@@ -30,7 +30,7 @@ const COLUMNS: Record<Entity, string[]> = {
   milestone: ['id', 'project_id', 'title', 'notes', 'date', 'done_at', 'tag_id', 'created_at', 'updated_at'],
   todo: [
     'id', 'project_id', 'milestone_id', 'title', 'notes', 'link', 'due_date', 'priority', 'status',
-    'assignee_id', 'position', 'done_at', 'created_at', 'updated_at',
+    'assignee_id', 'tag_id', 'position', 'done_at', 'created_at', 'updated_at',
   ],
 };
 const TABLE: Record<Entity, string> = { project: 'projects', milestone: 'milestones', todo: 'todos' };
@@ -41,7 +41,7 @@ const FIELDS: Record<Entity, [string, string][]> = {
   milestone: [['title', 'title'], ['date', 'date'], ['notes', 'notes'], ['done_at', 'done'], ['tag_id', 'output']],
   todo: [
     ['title', 'title'], ['due_date', 'due date'], ['status', 'status'], ['priority', 'priority'], ['notes', 'notes'],
-    ['link', 'link'], ['assignee_id', 'assignee'], ['milestone_id', 'milestone'],
+    ['link', 'link'], ['assignee_id', 'assignee'], ['milestone_id', 'milestone'], ['tag_id', 'output'],
   ],
 };
 const LONG = new Set(['summary', 'notes']);
@@ -94,7 +94,7 @@ async function applyState(db: D1Database, entity: Entity, id: string, state: Sna
       row.assignee_id = null;
     }
   }
-  if (entity === 'milestone' && row.tag_id && !(await exists(db, 'SELECT 1 FROM tags WHERE id = ?', row.tag_id))) row.tag_id = null;
+  if (row.tag_id && !(await exists(db, 'SELECT 1 FROM tags WHERE id = ?', row.tag_id))) row.tag_id = null;
   await upsert(db, entity, row).run();
   if (entity === 'milestone' && state.linkedTodoIds?.length) {
     await db
@@ -136,6 +136,7 @@ async function restoreProject(db: D1Database, id: string, state: Snapshot) {
           ...t,
           milestone_id: milestoneIds.has(t.milestone_id) ? t.milestone_id : null,
           assignee_id: memberIds.has(t.assignee_id as string) ? t.assignee_id : null,
+          tag_id: t.tag_id && (await exists(db, 'SELECT 1 FROM tags WHERE id = ?', t.tag_id)) ? t.tag_id : null,
         }),
       );
     }

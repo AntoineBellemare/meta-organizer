@@ -22,7 +22,7 @@ export async function handleMcp(request: Request, env: Env, user: UserRow, clien
 }
 
 const INSTRUCTIONS = `The organizer holds the user's projects (research, art and art-science work). Each project has a status, dates, a summary, a link, tags, milestones and todos.
-Tags come in groups. The color group is the category (for example Science, Art-science, Art). Other groups hold themes and outputs (Paper, Talk, Album and so on). A milestone can name the output it works toward, such as Paper for a submission or Album for a release. The output marks what the milestone is about and says nothing about the output being finished.
+Tags come in groups. The color group is the category (for example Science, Art-science, Art). Other groups hold themes and outputs (Paper, Talk, Album and so on). A milestone or a todo can name the output it works toward, such as Paper for a submission or Album for a release. The output marks what the item is about and says nothing about the output being finished.
 Find a project with list_projects or search, then read it with get_project. Tools that take a project accept its id or its title.
 Dates are YYYY-MM-DD in the user's time zone. Every project carries the URL of its page in the organizer.
 Projects can be shared between two people. Writes follow the user's role on the project, and viewers cannot change anything.
@@ -159,6 +159,7 @@ function todoView(d: Bootstrap, t: Todo) {
     priority: t.priority === 'normal' ? undefined : t.priority,
     assignee: t.assigneeId ? d.users.find((u) => u.id === t.assigneeId)?.name : undefined,
     milestone: t.milestoneId ? d.milestones.find((m) => m.id === t.milestoneId)?.title : undefined,
+    output: t.tagId ? d.tags.find((x) => x.id === t.tagId)?.name : undefined,
     notes: t.notes,
     link: t.link,
   });
@@ -469,12 +470,14 @@ function createServer(o: Organizer): McpServer {
     status: z.enum(TODO_STATUSES).optional(),
     assignee: z.string().nullable().optional().describe('Name or email of a project member, or null for nobody'),
     milestone: z.string().nullable().optional().describe('Id or title of a milestone in the same project, or null for none'),
+    output: z.string().nullable().optional().describe('Name of the output tag this todo works toward, such as Paper, or null to clear it'),
   };
 
-  /** Turns names into ids for a todo body: assignee among members, milestone within the project. */
-  function todoBody(d: Bootstrap, p: Project, args: { assignee?: string | null; milestone?: string | null }) {
+  /** Turns names into ids for a todo body: assignee among members, milestone within the project, output among tags. */
+  function todoBody(d: Bootstrap, p: Project, args: { assignee?: string | null; milestone?: string | null; output?: string | null }) {
     const body: Record<string, unknown> = {};
     if (args.assignee !== undefined) body.assigneeId = args.assignee === null ? null : findUser(d, p, args.assignee);
+    if (args.output !== undefined) body.tagId = args.output === null ? null : findTag(d, args.output).id;
     if (args.milestone !== undefined) {
       if (args.milestone === null) body.milestoneId = null;
       else {
@@ -495,11 +498,11 @@ function createServer(o: Organizer): McpServer {
       inputSchema: { project: projectRef, ...todoFields },
       annotations: CREATE,
     },
-    ({ project, assignee, milestone, ...rest }) =>
+    ({ project, assignee, milestone, output, ...rest }) =>
       run(async () => {
         const d = await o.data();
         const p = findProject(d, project);
-        const body = { ...rest, ...todoBody(d, p, { assignee, milestone }) };
+        const body = { ...rest, ...todoBody(d, p, { assignee, milestone, output }) };
         const { id } = await o.call<{ id: string }>('POST', `/projects/${p.id}/todos`, body);
         const fresh = await o.data();
         return { project: p.title, url: o.url(p.id), todo: todoView(fresh, fresh.todos.find((t) => t.id === id)!) };
@@ -510,17 +513,17 @@ function createServer(o: Organizer): McpServer {
     'update_todo',
     {
       title: 'Update a todo',
-      description: 'Changes a todo\'s title, notes, link, due date, priority, status, assignee or milestone. Set status to done to complete it.',
+      description: 'Changes a todo\'s title, notes, link, due date, priority, status, assignee, milestone or output. Set status to done to complete it.',
       inputSchema: { todoId: z.string().min(1), ...todoFields, title: todoFields.title.optional() },
       annotations: UPDATE,
     },
-    ({ todoId, assignee, milestone, ...rest }) =>
+    ({ todoId, assignee, milestone, output, ...rest }) =>
       run(async () => {
         const d = await o.data();
         const todo = d.todos.find((t) => t.id === todoId);
         if (!todo) throw new Error(`No todo with id ${todoId}.`);
         const p = findProject(d, todo.projectId);
-        await o.call('PATCH', `/todos/${todoId}`, { ...rest, ...todoBody(d, p, { assignee, milestone }) });
+        await o.call('PATCH', `/todos/${todoId}`, { ...rest, ...todoBody(d, p, { assignee, milestone, output }) });
         const fresh = await o.data();
         return { project: p.title, url: o.url(p.id), todo: todoView(fresh, fresh.todos.find((t) => t.id === todoId)!) };
       }),

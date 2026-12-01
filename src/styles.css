@@ -1338,6 +1338,11 @@ button.chip[aria-pressed='false'] {
   box-shadow: 0 0 0 2px var(--surface);
   transition: transform 0.12s;
 }
+.mk-td.colored {
+  width: 9px;
+  height: 9px;
+  background: var(--c);
+}
 .mk-td.done {
   background: var(--surface);
   box-shadow: inset 0 0 0 1.5px var(--muted), 0 0 0 2px var(--surface);
@@ -1827,4 +1832,14 @@ button.chip[aria-pressed='false'] {
   .pt-row {
     transition: none;
   }
+}
+/* New milestone and todo rows: the title takes the first line when space runs out, and the
+   date, output and Add button wrap together after it. */
+.create-extras {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.create-extras .select {
+  max-width: 180px;
 }

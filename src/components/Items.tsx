@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { PRIORITIES, TODO_STATUSES, type Bootstrap, type Milestone, type Todo } from '../../shared/types';
 import { api, useAct } from '../lib/api';
 import { fmtDate, relDue, todayIso } from '../lib/dates';
-import { colorVar, milestoneOutput, projectColor, type Model } from '../lib/model';
+import { colorVar, outputOf, projectColor, type Model } from '../lib/model';
 import { ReminderButton } from './ReminderButton';
 import { Avatar, CommitDate, CommitInput, CommitTextarea, LateBadge, TagMark } from './ui';
 
@@ -28,6 +28,48 @@ function ProjectLink({ model, projectId }: { model: Model; projectId: string }) 
   );
 }
 
+/**
+ * Picks the output a milestone or todo works toward, or none. The project's own outputs come
+ * first, then the other tags of each output group.
+ */
+export function OutputSelect({
+  model,
+  projectId,
+  value,
+  onChange,
+  empty = 'None',
+}: {
+  model: Model;
+  projectId: string;
+  value: string | null;
+  onChange: (tagId: string | null) => void;
+  empty?: string;
+}) {
+  const project = model.projectById.get(projectId);
+  const groups = model.groups.filter((g) => g.marker === 'icon' && g.badge === 'square');
+  const mine = groups.flatMap((g) => g.tags.filter((t) => project?.tagIds.includes(t.id)));
+  const mineIds = new Set(mine.map((t) => t.id));
+  const option = (t: { id: string; name: string }) => (
+    <option key={t.id} value={t.id}>
+      {t.name}
+    </option>
+  );
+  return (
+    <select className="select" aria-label="Output" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">{empty}</option>
+      {mine.length > 0 && <optgroup label="This project">{mine.map(option)}</optgroup>}
+      {groups.map((g) => {
+        const rest = g.tags.filter((t) => !mineIds.has(t.id));
+        return rest.length ? (
+          <optgroup key={g.id} label={mine.length ? `Other ${g.name.toLowerCase()}` : g.name}>
+            {rest.map(option)}
+          </optgroup>
+        ) : null;
+      })}
+    </select>
+  );
+}
+
 function DueLabel({ date, done }: { date: string | null; done: boolean }) {
   if (!date) return null;
   const today = todayIso();
@@ -45,6 +87,7 @@ export function TodoRow({ todo, model, showProject = false }: { todo: Todo; mode
   const done = todo.status === 'done';
   const members = project?.members.map((m) => model.userById.get(m.userId)).filter(Boolean) ?? [];
   const milestones = model.milestonesByProject.get(todo.projectId) ?? [];
+  const output = outputOf(model, todo);
   const update = (patch: Parameters<typeof api.updateTodo>[1]) =>
     act(() => api.updateTodo(todo.id, patch), patchTodo(todo.id, patch as Partial<Todo>));
 
@@ -59,7 +102,9 @@ export function TodoRow({ todo, model, showProject = false }: { todo: Todo; mode
           aria-label={done ? `Reopen ${todo.title}` : `Complete ${todo.title}`}
           onChange={(e) => update({ status: e.target.checked ? 'done' : 'todo' })}
         />
+        {output && <TagMark tag={output} model={model} />}
         <span className="title" title={todo.title}>
+          {output && <span className="sr-only">{output.name}: </span>}
           {todo.title}
           {todo.status === 'doing' && <span className="muted small"> · in progress</span>}
         </span>
@@ -144,6 +189,10 @@ export function TodoRow({ todo, model, showProject = false }: { todo: Todo; mode
               ))}
             </select>
           </label>
+          <label className="field">
+            <span>Output</span>
+            <OutputSelect model={model} projectId={todo.projectId} value={todo.tagId} onChange={(tagId) => update({ tagId })} />
+          </label>
           <label className="field wide">
             <span>Link</span>
             <CommitInput value={todo.link} placeholder="https://" onCommit={(link) => update({ link })} />
@@ -177,7 +226,7 @@ export function MilestoneRow({ milestone, model, showProject = false }: { milest
   const done = Boolean(milestone.doneAt);
   const linked = (model.todosByProject.get(milestone.projectId) ?? []).filter((t) => t.milestoneId === milestone.id);
   const linkedDone = linked.filter((t) => t.status === 'done').length;
-  const output = milestoneOutput(model, milestone);
+  const output = outputOf(model, milestone);
 
   return (
     <>
@@ -243,27 +292,12 @@ export function MilestoneRow({ milestone, model, showProject = false }: { milest
           </label>
           <label className="field">
             <span>Output</span>
-            <select
-              className="select"
-              value={milestone.tagId ?? ''}
-              onChange={(e) => {
-                const tagId = e.target.value || null;
-                act(() => api.updateMilestone(milestone.id, { tagId }), patchMilestone(milestone.id, { tagId }));
-              }}
-            >
-              <option value="">None</option>
-              {model.groups
-                .filter((g) => g.marker === 'icon' && g.badge === 'square')
-                .map((g) => (
-                  <optgroup key={g.id} label={g.name}>
-                    {g.tags.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-            </select>
+            <OutputSelect
+              model={model}
+              projectId={milestone.projectId}
+              value={milestone.tagId}
+              onChange={(tagId) => act(() => api.updateMilestone(milestone.id, { tagId }), patchMilestone(milestone.id, { tagId }))}
+            />
           </label>
           <label className="field wide">
             <span>Notes</span>

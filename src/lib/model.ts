@@ -90,9 +90,9 @@ export function groupColors(model: Model, groupId: string | undefined): Map<stri
   return new Map(tags.map((t, i) => [t.id, own ? t.color : (VIEW_PALETTE[i] ?? 'neutral')]));
 }
 
-/** The output a milestone works toward, when it names a tag from a square-badge group. */
-export function milestoneOutput(model: Model, milestone: Milestone): Tag | undefined {
-  const tag = milestone.tagId ? model.tagById.get(milestone.tagId) : undefined;
+/** The output a milestone or todo works toward, when it names a tag from a square-badge group. */
+export function outputOf(model: Model, item: { tagId: string | null }): Tag | undefined {
+  const tag = item.tagId ? model.tagById.get(item.tagId) : undefined;
   const group = tag && model.groupById.get(tag.groupId);
   return group?.marker === 'icon' && group.badge === 'square' ? tag : undefined;
 }

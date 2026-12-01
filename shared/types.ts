@@ -140,6 +140,8 @@ export interface Todo {
   priority: Priority;
   status: TodoStatus;
   assigneeId: string | null;
+  /** The output this todo works toward, usually a tag from the Output group. */
+  tagId: string | null;
   position: number;
   doneAt: string | null;
   createdAt: string;

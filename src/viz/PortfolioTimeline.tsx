@@ -14,7 +14,7 @@ import { PROJECT_STATUSES, type ColorKey, type Project, type ProjectStatus, type
 import { Segmented, StatusPill, TagMark } from '../components/ui';
 import { useTooltip } from '../components/Tooltip';
 import { dayNum, fmtDate, fmtMonth, fmtRange, fromDayNum, relDue, todayIso } from '../lib/dates';
-import { colorVar, groupColors, milestoneOutput, progress, projectTagsIn, STATUS_LABEL, type Model } from '../lib/model';
+import { colorVar, groupColors, outputOf, progress, projectTagsIn, STATUS_LABEL, type Model } from '../lib/model';
 import { itemState, markColor, MilestoneMark, TagDot, TodoMark, type ItemState } from './marks';
 import { ticksFor } from './timeScale';
 import { useStoredState, useWidth } from './useWidth';
@@ -184,7 +184,7 @@ export function PortfolioTimeline({ model, projects }: { model: Model; projects:
           date: m.date,
           day: dayNum(m.date),
           state: itemState(m.date, Boolean(m.doneAt), today),
-          output: milestoneOutput(model, m),
+          output: outputOf(model, m),
           color: m.tagId ? colorMap.get(m.tagId) : undefined,
         })),
         ...(model.todosByProject.get(p.id) ?? [])
@@ -196,6 +196,8 @@ export function PortfolioTimeline({ model, projects }: { model: Model; projects:
             date: t.dueDate!,
             day: dayNum(t.dueDate!),
             state: itemState(t.dueDate!, t.status === 'done', today),
+            output: outputOf(model, t),
+            color: t.tagId ? colorMap.get(t.tagId) : undefined,
           })),
       ].sort((a, b) => a.day - b.day || rank(a) - rank(b));
       const start = p.startDate ? dayNum(p.startDate) : null;
@@ -632,7 +634,7 @@ export function PortfolioTimeline({ model, projects }: { model: Model; projects:
                 onClick={() => go(p)}
                 {...bind(itemTip(r, c))}
               >
-                {face.kind === 'milestone' ? <MilestoneMark state={face.state} color={face.color ?? r.color} output={face.output} /> : <TodoMark state={face.state} />}
+                {face.kind === 'milestone' ? <MilestoneMark state={face.state} color={face.color ?? r.color} output={face.output} /> : <TodoMark state={face.state} color={face.color} />}
                 {c.items.length > 1 && <span className="pt-count">{c.items.length}</span>}
               </button>
             );

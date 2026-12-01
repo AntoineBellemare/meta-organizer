@@ -41,6 +41,7 @@ export const todoCreate = z.object({
   status: z.enum(TODO_STATUSES).optional(),
   assigneeId: id.nullable().optional(),
   milestoneId: id.nullable().optional(),
+  tagId: id.nullable().optional(),
 });
 export const todoPatch = todoCreate.partial().extend({ position: z.number().finite().optional() });
 

@@ -48,7 +48,10 @@ export function TagDot({ tag, color }: { tag: Tag; color: ColorKey }) {
   );
 }
 
-/** A todo's due date: a small ink dot, hollow once done, red when late. */
-export function TodoMark({ state }: { state: ItemState }) {
-  return <span className={`mk-td ${state}`} aria-hidden />;
+/**
+ * A todo's due date: a small dot, hollow once done, red when late. It is ink, or the color of its
+ * output when the view colors by outputs.
+ */
+export function TodoMark({ state, color }: { state: ItemState; color?: ColorKey }) {
+  return <span className={`mk-td ${state}${color ? ' colored' : ''}`} style={color ? markColor(color) : undefined} aria-hidden />;
 }

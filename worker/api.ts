@@ -27,12 +27,13 @@ const VISIBLE = 'SELECT project_id FROM project_members WHERE user_id = ?1';
 
 /**
  * Tags the user sees, as a SQL condition on the alias t bound to ?1. These are the common tags,
- * their own, the ones they added by name, and any tag on a project or milestone they can see.
+ * their own, the ones they added by name, and any tag on a project, milestone or todo they can see.
  */
 const TAG_VISIBLE = `(t.owner_id IS NULL OR t.owner_id = ?1
   OR EXISTS (SELECT 1 FROM tag_users u WHERE u.tag_id = t.id AND u.user_id = ?1)
   OR EXISTS (SELECT 1 FROM project_tags pt WHERE pt.tag_id = t.id AND pt.project_id IN (${VISIBLE}))
-  OR EXISTS (SELECT 1 FROM milestones ms WHERE ms.tag_id = t.id AND ms.project_id IN (${VISIBLE})))`;
+  OR EXISTS (SELECT 1 FROM milestones ms WHERE ms.tag_id = t.id AND ms.project_id IN (${VISIBLE}))
+  OR EXISTS (SELECT 1 FROM todos td WHERE td.tag_id = t.id AND td.project_id IN (${VISIBLE})))`;
 
 /** The subset of tagIds the user can see, so a request cannot attach someone else's private tag. */
 async function visibleTagIds(db: D1Database, userId: string, tagIds: string[] = []): Promise<string[]> {
@@ -253,7 +254,7 @@ api.post('/projects/:id/milestones', json(s.milestoneCreate), async (c) => {
   const projectId = c.req.param('id');
   await requireRole(c.env.DB, c.get('user').id, projectId, 'editor');
   const body = c.req.valid('json');
-  await checkMilestoneTag(c.env.DB, c.get('user').id, body.tagId);
+  await checkOutputTag(c.env.DB, c.get('user').id, body.tagId);
   const id = newId();
   await c.env.DB.prepare('INSERT INTO milestones (id, project_id, title, notes, date, tag_id) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(id, projectId, body.title, body.notes ?? '', body.date, body.tagId ?? null)
@@ -266,7 +267,7 @@ api.patch('/milestones/:id', json(s.milestonePatch), async (c) => {
   const db = c.env.DB;
   await requireRole(db, c.get('user').id, await projectIdOf(db, 'milestones', id), 'editor');
   const { done, ...rest } = c.req.valid('json');
-  await checkMilestoneTag(db, c.get('user').id, rest.tagId);
+  await checkOutputTag(db, c.get('user').id, rest.tagId);
   const patch: Record<string, unknown> = { ...rest };
   if (done !== undefined) patch.doneAt = done ? nowIso() : null;
   const { sets, values } = setClause({ title: 'title', notes: 'notes', date: 'date', doneAt: 'done_at', tagId: 'tag_id' }, patch);
@@ -284,8 +285,8 @@ api.delete('/milestones/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/** A milestone's output must be a tag the user can see. */
-async function checkMilestoneTag(db: D1Database, userId: string, tagId?: string | null) {
+/** A milestone's or todo's output must be a tag the user can see. */
+async function checkOutputTag(db: D1Database, userId: string, tagId?: string | null) {
   if (!tagId) return;
   if (!(await visibleTagIds(db, userId, [tagId])).length) throw new HTTPException(400, { message: 'Unknown tag' });
 }
@@ -319,6 +320,7 @@ const TODO_COLUMNS = {
   status: 'status',
   assigneeId: 'assignee_id',
   milestoneId: 'milestone_id',
+  tagId: 'tag_id',
   position: 'position',
   doneAt: 'done_at',
 };
@@ -329,6 +331,7 @@ api.post('/projects/:id/todos', json(s.todoCreate), async (c) => {
   await requireRole(db, c.get('user').id, projectId, 'editor');
   const body = c.req.valid('json');
   await checkTodoRefs(db, projectId, body.assigneeId, body.milestoneId);
+  await checkOutputTag(db, c.get('user').id, body.tagId);
   const last = await db
     .prepare('SELECT MAX(position) AS p FROM todos WHERE project_id = ?')
     .bind(projectId)
@@ -337,8 +340,8 @@ api.post('/projects/:id/todos', json(s.todoCreate), async (c) => {
   const status = body.status ?? 'todo';
   await db
     .prepare(
-      `INSERT INTO todos (id, project_id, milestone_id, title, notes, link, due_date, priority, status, assignee_id, position, done_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO todos (id, project_id, milestone_id, title, notes, link, due_date, priority, status, assignee_id, tag_id, position, done_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       id,
@@ -351,6 +354,7 @@ api.post('/projects/:id/todos', json(s.todoCreate), async (c) => {
       body.priority ?? 'normal',
       status,
       body.assigneeId ?? null,
+      body.tagId ?? null,
       (last?.p ?? 0) + 1,
       status === 'done' ? nowIso() : null,
     )
@@ -365,6 +369,7 @@ api.patch('/todos/:id', json(s.todoPatch), async (c) => {
   await requireRole(db, c.get('user').id, projectId, 'editor');
   const body = c.req.valid('json');
   await checkTodoRefs(db, projectId, body.assigneeId, body.milestoneId);
+  await checkOutputTag(db, c.get('user').id, body.tagId);
   const patch: Record<string, unknown> = { ...body };
   if (body.status !== undefined) patch.doneAt = body.status === 'done' ? nowIso() : null;
   const { sets, values } = setClause(TODO_COLUMNS, patch);
@@ -450,7 +455,7 @@ async function tagOwner(db: D1Database, tagId: string): Promise<TagOwnerRow> {
 }
 
 /**
- * Stops a delete that would strip tags from projects or milestones the user cannot see.
+ * Stops a delete that would strip tags from projects, milestones or todos the user cannot see.
  * `tagIds` is a subquery bound to ?2.
  */
 async function checkUnseenUse(db: D1Database, userId: string, tagIds: string, param: string, what: string) {
@@ -459,6 +464,8 @@ async function checkUnseenUse(db: D1Database, userId: string, tagIds: string, pa
       `SELECT 1 FROM project_tags WHERE tag_id IN (${tagIds}) AND project_id NOT IN (${VISIBLE})
        UNION ALL
        SELECT 1 FROM milestones WHERE tag_id IN (${tagIds}) AND project_id NOT IN (${VISIBLE})
+       UNION ALL
+       SELECT 1 FROM todos WHERE tag_id IN (${tagIds}) AND project_id NOT IN (${VISIBLE})
        LIMIT 1`,
     )
     .bind(userId, param)
