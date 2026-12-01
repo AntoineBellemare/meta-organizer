@@ -347,6 +347,93 @@ export function CommitInput({
   );
 }
 
+const completeDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1900-01-01' && v <= '2199-12-31';
+const SETTLE_MS = 1000;
+
+/**
+ * Date input that saves once a date is complete: when the field loses focus, on Enter, or a
+ * second after the last change, which covers a date picked from the calendar. Until then the
+ * field keeps its own draft. Saving after each keystroke made the browser restart the segment
+ * being typed, so typing 25 into the day gave 05 and a year could not be typed at all.
+ */
+export function CommitDate({
+  value,
+  onCommit,
+  required = false,
+  className = 'input',
+  ...rest
+}: { value: string | null; onCommit: (v: string | null) => unknown; required?: boolean; className?: string } & Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  'value' | 'onChange' | 'type' | 'required'
+>) {
+  const saved = value ?? '';
+  const [draft, setDraft] = useState(saved);
+  const input = useRef<HTMLInputElement>(null);
+  const current = useRef(saved);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef({ saved, onCommit, required });
+  latest.current = { saved, onCommit, required };
+
+  // A save from elsewhere shows in the field, except while the person is editing it.
+  useEffect(() => {
+    if (document.activeElement === input.current) return;
+    current.current = saved;
+    setDraft(saved);
+  }, [saved]);
+
+  // `final` is a blur or Enter. A pause only saves a complete date, never a cleared field, since
+  // a date with one segment erased also reads as empty.
+  const settle = (final: boolean) => {
+    clearTimeout(timer.current);
+    timer.current = undefined;
+    const next = current.current;
+    const { saved: was, onCommit: commit, required: needed } = latest.current;
+    const cleared = next === '' && final && !needed && !input.current?.validity.badInput;
+    if (!completeDate(next) && !cleared) {
+      if (final) {
+        current.current = was;
+        setDraft(was);
+      }
+      return;
+    }
+    if (next !== was) revertUnsaved(commit(next || null), () => setDraft(was));
+  };
+
+  // Closing the editor during the pause still saves a complete date. settle reads only refs.
+  useEffect(
+    () => () => {
+      if (timer.current !== undefined) settle(false);
+    },
+    [],
+  );
+
+  return (
+    <input
+      {...rest}
+      ref={input}
+      type="date"
+      className={className}
+      value={draft}
+      onChange={(e) => {
+        current.current = e.target.value;
+        setDraft(e.target.value);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => settle(false), SETTLE_MS);
+      }}
+      onBlur={() => settle(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Escape') {
+          clearTimeout(timer.current);
+          timer.current = undefined;
+          current.current = latest.current.saved;
+          setDraft(latest.current.saved);
+        }
+      }}
+    />
+  );
+}
+
 export function CommitTextarea({ value, onCommit, placeholder }: { value: string; onCommit: (v: string) => unknown; placeholder?: string }) {
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);

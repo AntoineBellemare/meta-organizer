@@ -6,7 +6,7 @@ import { api, useAct } from '../lib/api';
 import { fmtDate, relDue, todayIso } from '../lib/dates';
 import { colorVar, milestoneOutput, projectColor, type Model } from '../lib/model';
 import { ReminderButton } from './ReminderButton';
-import { Avatar, CommitInput, CommitTextarea, LateBadge, TagMark } from './ui';
+import { Avatar, CommitDate, CommitInput, CommitTextarea, LateBadge, TagMark } from './ui';
 
 const patchTodo = (id: string, patch: Partial<Todo>) => (d: Bootstrap): Bootstrap => ({
   ...d,
@@ -92,12 +92,7 @@ export function TodoRow({ todo, model, showProject = false }: { todo: Todo; mode
           </label>
           <label className="field">
             <span>Due</span>
-            <input
-              type="date"
-              className="input"
-              value={todo.dueDate ?? ''}
-              onChange={(e) => update({ dueDate: e.target.value || null })}
-            />
+            <CommitDate value={todo.dueDate} onCommit={(dueDate) => update({ dueDate })} />
           </label>
           <label className="field">
             <span>Status</span>
@@ -240,14 +235,10 @@ export function MilestoneRow({ milestone, model, showProject = false }: { milest
           </label>
           <label className="field">
             <span>Date</span>
-            <input
-              type="date"
-              className="input"
+            <CommitDate
               value={milestone.date}
-              onChange={(e) =>
-                e.target.value &&
-                act(() => api.updateMilestone(milestone.id, { date: e.target.value }), patchMilestone(milestone.id, { date: e.target.value }))
-              }
+              required
+              onCommit={(date) => date && act(() => api.updateMilestone(milestone.id, { date }), patchMilestone(milestone.id, { date }))}
             />
           </label>
           <label className="field">

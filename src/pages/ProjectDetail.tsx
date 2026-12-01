@@ -5,7 +5,7 @@ import { PROJECT_STATUSES, type Bootstrap, type Project } from '../../shared/typ
 import { MilestoneRow, TodoRow } from '../components/Items';
 import { ReminderButton } from '../components/ReminderButton';
 import { useTooltip } from '../components/Tooltip';
-import { Avatar, CommitInput, CommitTextarea, Empty, Meter, TagMark } from '../components/ui';
+import { Avatar, CommitDate, CommitInput, CommitTextarea, Empty, Meter, TagMark } from '../components/ui';
 import { api, useAct } from '../lib/api';
 import { dayNum, fmtDate, todayIso } from '../lib/dates';
 import { colorVar, milestoneOutput, progress, projectColor, STATUS_LABEL, type Model } from '../lib/model';
@@ -108,23 +108,15 @@ function ProjectView({ project: p, model }: { project: Project; model: Model }) 
             <div className="row" style={{ flexWrap: 'nowrap' }}>
               <label className="field" style={{ flex: 1 }}>
                 <span>Start</span>
-                <input
-                  type="date"
-                  className="input"
-                  disabled={!canEdit}
-                  value={p.startDate ?? ''}
-                  onChange={(e) => update({ startDate: e.target.value || null })}
-                />
+                <CommitDate disabled={!canEdit} value={p.startDate} onCommit={(startDate) => update({ startDate })} />
               </label>
               <label className="field" style={{ flex: 1 }}>
                 <span>End</span>
-                <input
-                  type="date"
-                  className="input"
+                <CommitDate
                   disabled={!canEdit}
-                  value={p.endDate ?? ''}
+                  value={p.endDate}
                   min={p.startDate ?? undefined}
-                  onChange={(e) => update({ endDate: e.target.value || null })}
+                  onCommit={(endDate) => update({ endDate })}
                 />
               </label>
             </div>
