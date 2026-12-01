@@ -18,8 +18,8 @@ export const markColor = (color: ColorKey): CSSProperties =>
 
 /**
  * A milestone: a ring in its project's color while ahead, filled with a check once reached,
- * ringed in red with an exclamation mark when late. A milestone that delivers an output shows
- * that output's icon inside the ring.
+ * ringed in red with an exclamation mark when late. A milestone tied to an output, such as a
+ * paper submission, shows that output's icon inside the ring.
  */
 export function MilestoneMark({ state, color, output }: { state: ItemState; color: ColorKey; output?: Tag }) {
   const Icon = output ? tagIcon(output.icon) : null;

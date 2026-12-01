@@ -333,7 +333,7 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
                     <div>
                       {fmtDate(m.date, true)} · {state === 'done' ? 'Reached' : relDue(m.date, today)}
                     </div>
-                    {output && <div>Delivers {output.name}</div>}
+                    {output && <div>Output: {output.name}</div>}
                   </>,
                 )}
               >

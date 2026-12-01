@@ -284,7 +284,7 @@ api.delete('/milestones/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/** A milestone's deliverable must be a tag the user can see. */
+/** A milestone's output must be a tag the user can see. */
 async function checkMilestoneTag(db: D1Database, userId: string, tagId?: string | null) {
   if (!tagId) return;
   if (!(await visibleTagIds(db, userId, [tagId])).length) throw new HTTPException(400, { message: 'Unknown tag' });

@@ -242,7 +242,7 @@ export function MilestoneRow({ milestone, model, showProject = false }: { milest
             />
           </label>
           <label className="field">
-            <span>Delivers</span>
+            <span>Output</span>
             <select
               className="select"
               value={milestone.tagId ?? ''}

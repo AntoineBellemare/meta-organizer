@@ -504,7 +504,7 @@ export function PortfolioTimeline({ model, projects }: { model: Model; projects:
           <div>
             {i.kind === 'milestone' ? 'Milestone' : 'Todo'} · {fmtDate(i.date, true)} · {stateText(i, today)}
           </div>
-          {i.output && <div>Delivers {i.output.name}</div>}
+          {i.output && <div>Output: {i.output.name}</div>}
         </div>
       ))}
       <div className="pt-tip-project">{r.project.title}</div>

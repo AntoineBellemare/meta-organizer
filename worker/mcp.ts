@@ -22,7 +22,7 @@ export async function handleMcp(request: Request, env: Env, user: UserRow, clien
 }
 
 const INSTRUCTIONS = `The organizer holds the user's projects (research, art and art-science work). Each project has a status, dates, a summary, a link, tags, milestones and todos.
-Tags come in groups. The color group is the category (for example Science, Art-science, Art). Other groups hold themes and outputs (Paper, Talk, Album and so on). A milestone can name the output it delivers.
+Tags come in groups. The color group is the category (for example Science, Art-science, Art). Other groups hold themes and outputs (Paper, Talk, Album and so on). A milestone can name the output it works toward, such as Paper for a submission or Album for a release. The output marks what the milestone is about and says nothing about the output being finished.
 Find a project with list_projects or search, then read it with get_project. Tools that take a project accept its id or its title.
 Dates are YYYY-MM-DD in the user's time zone. Every project carries the URL of its page in the organizer.
 Projects can be shared between two people. Writes follow the user's role on the project, and viewers cannot change anything.
@@ -412,13 +412,13 @@ function createServer(o: Organizer): McpServer {
     'create_milestone',
     {
       title: 'Create a milestone',
-      description: 'Adds a dated milestone to a project. output names the deliverable tag, such as Paper or Album.',
+      description: 'Adds a dated milestone to a project. output names the output tag it works toward, such as Paper for a submission or Album for a release.',
       inputSchema: {
         project: projectRef,
         title: z.string().min(1).max(200),
         date: dateStr,
         notes: z.string().max(10_000).optional(),
-        output: z.string().optional().describe('Name of the output tag this milestone delivers'),
+        output: z.string().optional().describe('Name of the output tag this milestone works toward, such as Paper'),
       },
       annotations: CREATE,
     },

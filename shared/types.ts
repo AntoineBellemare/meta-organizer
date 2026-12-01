@@ -125,7 +125,7 @@ export interface Milestone {
   notes: string;
   date: string;
   doneAt: string | null;
-  /** The output this milestone delivers, usually a tag from the Output group. */
+  /** The output this milestone works toward, usually a tag from the Output group. A submission counts. */
   tagId: string | null;
 }
 
