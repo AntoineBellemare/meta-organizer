@@ -93,7 +93,7 @@ export function TodoRow({ todo, model, showProject = false }: { todo: Todo; mode
 
   return (
     <>
-      <div className={`list-row ${done ? 'done' : ''}`}>
+      <div className={`list-row item-row ${done ? 'done' : ''}`}>
         <input
           type="checkbox"
           className="check"
@@ -119,15 +119,18 @@ export function TodoRow({ todo, model, showProject = false }: { todo: Todo; mode
             <ExternalLink size={14} />
           </a>
         )}
-        {showProject && <ProjectLink model={model} projectId={todo.projectId} />}
-        <DueLabel date={todo.dueDate} done={done} />
-        {todo.assigneeId && <Avatar user={model.userById.get(todo.assigneeId)} size={22} />}
-        <ReminderButton projectId={todo.projectId} todoId={todo.id} date={todo.dueDate} reminders={model.data.reminders} />
-        {canEdit && (
-          <button className="icon-btn" aria-expanded={open} aria-label="Edit todo" onClick={() => setOpen((o) => !o)}>
-            {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          </button>
-        )}
+        <span className="row-meta">
+          {showProject && <ProjectLink model={model} projectId={todo.projectId} />}
+          <DueLabel date={todo.dueDate} done={done} />
+          {todo.assigneeId && <Avatar user={model.userById.get(todo.assigneeId)} size={22} />}
+          <span className="row-meta-gap" />
+          <ReminderButton projectId={todo.projectId} todoId={todo.id} date={todo.dueDate} reminders={model.data.reminders} />
+          {canEdit && (
+            <button className="icon-btn" aria-expanded={open} aria-label="Edit todo" onClick={() => setOpen((o) => !o)}>
+              {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+            </button>
+          )}
+        </span>
       </div>
       {open && canEdit && (
         <div className="editor">
@@ -230,19 +233,22 @@ export function MilestoneRow({ milestone, model, showProject = false }: { milest
 
   return (
     <>
-      <div className={`list-row ${done ? 'done' : ''}`}>
+      <div className={`list-row item-row ${done ? 'done' : ''}`}>
         <input
           type="checkbox"
           className="check"
           checked={done}
           disabled={!canEdit}
           aria-label={done ? `Reopen ${milestone.title}` : `Mark ${milestone.title} reached`}
-          onChange={(e) =>
+          onChange={(e) => {
+            // Read the box now. act awaits before it writes, and by then React has put the
+            // controlled checkbox back to its old state, so a later read sends the wrong value.
+            const reached = e.target.checked;
             act(
-              () => api.updateMilestone(milestone.id, { done: e.target.checked }),
-              patchMilestone(milestone.id, { doneAt: e.target.checked ? new Date().toISOString() : null }),
-            )
-          }
+              () => api.updateMilestone(milestone.id, { done: reached }),
+              patchMilestone(milestone.id, { doneAt: reached ? new Date().toISOString() : null }),
+            );
+          }}
         />
         {output ? (
           <TagMark tag={output} model={model} />
@@ -259,19 +265,22 @@ export function MilestoneRow({ milestone, model, showProject = false }: { milest
             </span>
           )}
         </span>
-        {showProject && <ProjectLink model={model} projectId={milestone.projectId} />}
-        <DueLabel date={milestone.date} done={done} />
-        <ReminderButton
-          projectId={milestone.projectId}
-          milestoneId={milestone.id}
-          date={milestone.date}
-          reminders={model.data.reminders}
-        />
-        {canEdit && (
-          <button className="icon-btn" aria-expanded={open} aria-label="Edit milestone" onClick={() => setOpen((o) => !o)}>
-            {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          </button>
-        )}
+        <span className="row-meta">
+          {showProject && <ProjectLink model={model} projectId={milestone.projectId} />}
+          <DueLabel date={milestone.date} done={done} />
+          <span className="row-meta-gap" />
+          <ReminderButton
+            projectId={milestone.projectId}
+            milestoneId={milestone.id}
+            date={milestone.date}
+            reminders={model.data.reminders}
+          />
+          {canEdit && (
+            <button className="icon-btn" aria-expanded={open} aria-label="Edit milestone" onClick={() => setOpen((o) => !o)}>
+              {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+            </button>
+          )}
+        </span>
       </div>
       {open && canEdit && (
         <div className="editor">

@@ -358,7 +358,7 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
       </div>
       {canEdit && (
         <form
-          className="row"
+          className="row create-form"
           style={{ marginTop: 10 }}
           onSubmit={(e) => {
             e.preventDefault();
@@ -371,7 +371,7 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
             });
           }}
         >
-          <input className="input" style={{ flex: '1 1 200px' }} placeholder="New milestone" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input create-title" placeholder="New milestone" value={title} onChange={(e) => setTitle(e.target.value)} />
           <span className="row create-extras">
             <input type="date" className="input" aria-label="Milestone date" value={date} onChange={(e) => setDate(e.target.value)} />
             <OutputSelect model={model} projectId={p.id} value={output} onChange={setOutput} empty="No output" />
@@ -411,7 +411,7 @@ function Todos({ project: p, model, canEdit }: { project: Project; model: Model;
       </div>
       {canEdit && (
         <form
-          className="row"
+          className="row create-form"
           style={{ marginBottom: 8 }}
           onSubmit={(e) => {
             e.preventDefault();
@@ -431,7 +431,7 @@ function Todos({ project: p, model, canEdit }: { project: Project; model: Model;
             });
           }}
         >
-          <input className="input" style={{ flex: '1 1 200px' }} placeholder="Add a todo" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input className="input create-title" placeholder="Add a todo" value={title} onChange={(e) => setTitle(e.target.value)} />
           <span className="row create-extras">
             <input type="date" className="input" aria-label="Due date" value={due} onChange={(e) => setDue(e.target.value)} />
             <OutputSelect model={model} projectId={p.id} value={output} onChange={setOutput} empty="No output" />

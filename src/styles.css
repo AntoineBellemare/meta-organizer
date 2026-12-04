@@ -405,9 +405,12 @@ textarea {
 .textarea {
   height: auto;
   min-height: 72px;
+  max-height: 60vh;
   padding: 8px 10px;
   resize: vertical;
   width: 100%;
+  /* Grows with its text where the browser supports it, so notes and summaries show in full. */
+  field-sizing: content;
 }
 .input-bare {
   border: 1px solid transparent;
@@ -1842,4 +1845,168 @@ button.chip[aria-pressed='false'] {
 }
 .create-extras .select {
   max-width: 180px;
+}
+
+/* ------------------------------------------------------------------ todo and milestone rows */
+
+/* On wide screens the meta group is not a box of its own, so the row reads as one line. */
+.row-meta {
+  display: contents;
+}
+.row-meta-gap {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ phones */
+
+@media (max-width: 640px) {
+  /* The title gets the whole first line and wraps instead of shrinking to a few letters.
+     Project, date, assignee, reminder and edit move to a second line under the title. */
+  .item-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 2px 10px;
+    padding: 10px 2px 4px;
+  }
+  .item-row > .check {
+    width: 20px;
+    height: 20px;
+  }
+  .item-row > .check,
+  .item-row > .tag-badge,
+  .item-row > svg {
+    margin-top: 2px;
+  }
+  .item-row > .title {
+    flex: 1 1 0;
+    font-size: 15px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-top: 1px;
+  }
+  .item-row .row-meta {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding-left: 30px;
+  }
+  .item-row .row-meta .chip {
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+  .item-row .row-meta .chip-text {
+    max-width: none !important;
+  }
+  .item-row .row-meta-gap {
+    display: block;
+    flex: 1;
+  }
+  .item-row .when {
+    font-size: 13px;
+  }
+  .item-row .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Inputs at 16px stop iOS from zooming the page when a field gets focus. */
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+    height: 40px;
+  }
+  .textarea {
+    height: auto;
+    min-height: 110px;
+  }
+  .btn {
+    min-height: 40px;
+  }
+  .editor {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 12px 10px;
+  }
+  .field > span {
+    font-size: 13px;
+  }
+
+  /* Small print a little larger, so dates, counts and labels stay readable. */
+  .small,
+  .chip,
+  .pill,
+  .card-head .sub,
+  .group-label,
+  .stat .label,
+  .card-foot {
+    font-size: 13px;
+  }
+  .group-label {
+    margin-top: 18px;
+  }
+}
+
+/* New milestone and todo forms: the title always has a full line to itself. On phones the
+   options sit in two columns under it, and the Add button spans the width when it is alone. */
+.create-form .create-title {
+  flex: 1 1 100%;
+}
+@media (max-width: 640px) {
+  .create-form .create-extras {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    width: 100%;
+    gap: 8px;
+  }
+  .create-form .create-extras > * {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .create-form .create-extras > .btn {
+    justify-content: center;
+  }
+  .create-form .create-extras > .btn:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Timeline on phones: names and lane titles run across the plot, so the today line, the past
+   shade and the grid would cut through their letters. They sit on the card's color instead.
+   Flags get a halo, which keeps a line from striking through a title without boxing it in. */
+.pt-flag {
+  z-index: 1;
+}
+.pt-flag span {
+  text-shadow:
+    0 0 2px var(--surface),
+    0 0 3px var(--surface),
+    1px 0 2px var(--surface),
+    -1px 0 2px var(--surface);
+}
+.pt.compact .pt-lane {
+  z-index: 1;
+  width: fit-content;
+  max-width: 100%;
+  padding-right: 8px;
+  border-radius: 0 8px 8px 0;
+  background: var(--surface);
+}
+.pt.compact .pt-label {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+  max-width: 100%;
+  padding-right: 8px;
+  border-radius: 8px;
+  background: var(--surface);
+}
+.pt.compact .pt-title {
+  font-size: 14px;
+}
+.pt.compact .pt-sub {
+  font-size: 12px;
 }
