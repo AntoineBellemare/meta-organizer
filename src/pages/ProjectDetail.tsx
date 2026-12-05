@@ -388,7 +388,10 @@ function Milestones({ project: p, model, canEdit }: { project: Project; model: M
 
 function Todos({ project: p, model, canEdit }: { project: Project; model: Model; canEdit: boolean }) {
   const act = useAct();
-  const todos = model.todosByProject.get(p.id) ?? [];
+  // By due date, undated last. The sort is stable, so ties keep the order they were created in.
+  const todos = [...(model.todosByProject.get(p.id) ?? [])].sort((a, b) =>
+    (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
+  );
   const [showDone, setShowDone] = useState(false);
   const [title, setTitle] = useState('');
   const [due, setDue] = useState('');
