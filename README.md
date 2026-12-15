@@ -221,3 +221,7 @@ src/pages/     Overview, Projects, ProjectDetail, Agenda, History, Tags, Setting
 - Data refreshes when the window regains focus. Two people editing the same todo at once both write, and the last write wins.
 - The app has no page listing connected clients. Removing an email from `ALLOWED_EMAILS` cuts that person's connectors off at the next request.
 - There are no automated tests. The API was checked by hand for visibility, roles, validation and the Access-only production path. The MCP tools, the OAuth flow up to the Access hop, and history with undo (edits, creations, deletions, whole projects, conflicts and permissions) were checked against the local dev server.
+
+## License
+
+MIT, see `LICENSE`.
