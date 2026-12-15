@@ -43,7 +43,7 @@ async function callerEmail(request: Request, env: Env): Promise<{ email: string;
 }
 
 export function isAllowed(email: string, env: Env) {
-  const allowed = env.ALLOWED_EMAILS.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const allowed = (env.ALLOWED_EMAILS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   return allowed.length === 0 || allowed.includes(email);
 }
 

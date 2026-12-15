@@ -8,8 +8,11 @@ export interface Env {
   ACCESS_TEAM_DOMAIN: string;
   /** Application Audience (AUD) tag of the Access application. */
   ACCESS_AUD: string;
-  /** Optional comma-separated allowlist checked after Access. Empty means Access alone decides. */
-  ALLOWED_EMAILS: string;
+  /**
+   * Optional comma-separated allowlist checked after Access, kept as a Worker secret so it stays
+   * out of the code. Unset or empty means Access alone decides.
+   */
+  ALLOWED_EMAILS?: string;
   MAIL_FROM: string;
   /** Local development only. Ignored for any hostname other than localhost. */
   DEV_USER_EMAIL?: string;

@@ -8,3 +8,6 @@ dist/
 .DS_Store
 Thumbs.db
 *.tsbuildinfo
+
+# Personal files kept out of the public repo: backups, the portfolio seed.
+private/

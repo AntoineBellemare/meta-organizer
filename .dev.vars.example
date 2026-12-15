@@ -1,7 +1,7 @@
 # Copy to .dev.vars for local development.
 # DEV_USER_EMAIL replaces Cloudflare Access on localhost only. The Worker ignores it
 # for any other hostname, and it must never be set in production.
-DEV_USER_EMAIL=antoine@example.com
+DEV_USER_EMAIL=alex@example.com
 APP_URL=http://localhost:5173
-# The production allowlist names your sign-in email. Locally the seeded dev users sign in instead.
+# The allowlist stays empty locally, where the seeded dev users sign in.
 ALLOWED_EMAILS=

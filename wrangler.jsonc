@@ -4,11 +4,17 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
 
+  // The values marked "filled in at deploy" are examples that keep local development working.
+  // The deploy workflow replaces them with this deployment's own settings, read from the
+  // repository's Actions variables (README > Deploy your own). A deploy that still sees the
+  // examples stops before reaching Cloudflare.
+
   // The app is reachable only through the custom domain, which Cloudflare Access protects.
   // workers.dev and preview URLs would bypass Access, so both stay off.
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "organizer.antoinebellemare.com", "custom_domain": true }],
+  // Filled in at deploy from ORGANIZER_DOMAIN.
+  "routes": [{ "pattern": "organizer.example.com", "custom_domain": true }],
 
   // The SPA is served as static assets. /api, /cal and the MCP connector's paths go to the Worker first.
   "assets": {
@@ -16,35 +22,35 @@
     "run_worker_first": ["/api/*", "/cal/*", "/mcp", "/oauth/*", "/.well-known/*"]
   },
 
-  // Grants, clients and tokens of the MCP connector's OAuth server. The first deploy created
-  // the namespace (meta-organizer-oauth-kv), and the id keeps every later deploy on it.
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "0e0240956bcc4ef7af1cdfc243088b9c" }],
+  // Grants, clients and tokens of the MCP connector's OAuth server. The id is filled in at deploy
+  // from KV_NAMESPACE_ID. Without one, the first deploy creates the namespace.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
 
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "meta-organizer",
-      "database_id": "a1f55955-ecea-4ff5-9deb-c2c9ae379558",
+      // Filled in at deploy from D1_DATABASE_ID.
+      "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
   ],
 
-  // Email Routing must be enabled on antoinebellemare.com, and every recipient
+  // Email Routing must be enabled on the domain of MAIL_FROM, and every recipient
   // must be a verified destination address on the account.
   "send_email": [{ "name": "MAILER" }],
 
   // Due reminders are checked every 5 minutes. Daily digests go out at each user's chosen hour.
   "triggers": { "crons": ["*/5 * * * *"] },
 
+  // Filled in at deploy: APP_URL from ORGANIZER_DOMAIN, the others from the variables of the same
+  // name. ALLOWED_EMAILS is an optional Worker secret set in the Cloudflare dashboard.
   "vars": {
-    "APP_URL": "https://organizer.antoinebellemare.com",
-    "ACCESS_TEAM_DOMAIN": "antoine-bellemare.cloudflareaccess.com",
-    "ACCESS_AUD": "88ed30df675d1368433da39b89d5c52f8ecd2d6695d3e3f29e0388f07af240fb",
-    "ALLOWED_EMAILS": "antoine.bellemare9@gmail.com,marestarellas@gmail.com",
-    // Client ID of the "Organizer connector" Access for SaaS (OIDC) application. It is public,
-    // since it appears in every sign-in URL. Its client secret is the Worker secret ACCESS_CLIENT_SECRET.
-    "ACCESS_CLIENT_ID": "c2c315b15f98ae438274000f55904f841033f36a183e502a49ad2af8e58d5109",
-    "MAIL_FROM": "organizer@antoinebellemare.com"
+    "APP_URL": "http://localhost:5173",
+    "ACCESS_TEAM_DOMAIN": "your-team.cloudflareaccess.com",
+    "ACCESS_AUD": "",
+    "ACCESS_CLIENT_ID": "",
+    "MAIL_FROM": "organizer@example.com"
   },
 
   "observability": { "enabled": true }
